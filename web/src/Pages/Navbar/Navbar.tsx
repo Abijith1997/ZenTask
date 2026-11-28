@@ -28,7 +28,6 @@ import { Input } from "@/components/ui/input";
 import { useSelector } from "react-redux";
 import { RootState } from "@/Store";
 import { FloatingContainer } from "../Home/MainApp/CreateNew/Floating";
-import { ProfileView } from "../Profile/Profile";
 import { getPriorityToken, SwissButton, SwissCard } from "@shared";
 
 export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
@@ -47,7 +46,6 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
   const [note, setNote] = useState<Note | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const [profileOpened, setProfileOpened] = useState<boolean>(false);
 
   const handleLogOut = async () => {
     await authApi.signOut();
@@ -57,11 +55,6 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
 
   const callHandleNavigation = (page: string) => {
     handleNavigation({ page, setCurrentPage });
-    setOpen(false);
-  };
-
-  const handleOpenSettings = () => {
-    setProfileOpened(true);
     setOpen(false);
   };
 
@@ -114,14 +107,6 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
 
   return (
     <>
-      {profileOpened && (
-        <ProfileView
-          user={user}
-          profileOpened={profileOpened}
-          setProfileOpened={setProfileOpened}
-        />
-      )}
-
       <FloatingContainer
         clicked={clicked}
         setSelectedTask={setSelectedTask}
@@ -267,7 +252,7 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
           )}
         </div>
 
-        {/* Desktop Actions: Sign In + Settings (ZT Avatar Button Removed) */}
+        {/* Desktop Actions */}
         <div className="hidden sm:flex items-center gap-3">
           {(!user || user.is_anonymous) && (
             <SwissButton
@@ -279,16 +264,6 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
               <span>Sign In</span>
             </SwissButton>
           )}
-
-          <SwissButton
-            variant="outline"
-            size="sm"
-            ariaLabel="Open settings"
-            onPress={handleOpenSettings}
-          >
-            <IconSettings size={15} />
-            <span>Settings</span>
-          </SwissButton>
         </div>
 
         {/* Mobile Drawer Menu */}
@@ -350,7 +325,7 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
                   <SwissButton
                     variant="outline"
                     className="w-full justify-start"
-                    onPress={handleOpenSettings}
+                    onPress={() => callHandleNavigation("Settings")}
                   >
                     <IconSettings size={16} />
                     <span>Settings</span>

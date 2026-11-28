@@ -22,7 +22,7 @@ export const NotePage = () => {
   }, [localNotes]);
 
   return (
-    <div className="note-page flex flex-col items-start justify-start box-border min-h-[100dvh] top-0 sm:right-0 sm:ml-24 sm:w-[calc(100%_-_6rem)] overflow-y-auto p-10 w-full">
+    <div className="note-page flex flex-col items-start justify-start box-border flex-1 min-w-0 w-full p-4 sm:p-10">
       <InstantNote />
       <PinnedNotes pinnedNotes={pinnedNotes} />
       <NoteList localNotes={localNotes} />

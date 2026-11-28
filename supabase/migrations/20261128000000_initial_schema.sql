@@ -96,22 +96,11 @@ CREATE INDEX IF NOT EXISTS idx_notes_uuid ON public."Notes" (uuid);
 CREATE INDEX IF NOT EXISTS idx_notes_created_at ON public."Notes" (created_at DESC);
 
 -- =============================================================================
--- 6. Table: public."Test" (existing table in database)
--- =============================================================================
-CREATE TABLE IF NOT EXISTS public."Test" (
-  id uuid NOT NULL DEFAULT gen_random_uuid(),
-  "Text" text NOT NULL,
-  "Number" bigint NULL,
-  CONSTRAINT "Test_pkey" PRIMARY KEY (id)
-);
-
--- =============================================================================
--- 7. Row Level Security (RLS) & Policies
+-- 6. Row Level Security (RLS) & Policies
 -- =============================================================================
 ALTER TABLE public."Users" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public."Todo" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public."Notes" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public."Test" ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN

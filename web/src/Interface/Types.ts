@@ -53,12 +53,6 @@ export interface SignUpFormValues {
   confirmPassword: string;
 }
 
-export interface ProfilePageProps {
-  user: User | null;
-  profileOpened: boolean;
-  setProfileOpened: (value: boolean) => void;
-}
-
 export interface NavbarProps {
   user: User | null;
   setCurrentPage: (value: string) => void;

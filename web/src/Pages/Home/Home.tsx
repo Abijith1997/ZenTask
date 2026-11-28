@@ -17,6 +17,7 @@ import { LeftBar } from "../Leftbar/Leftbar";
 import { Navbar } from "../Navbar/Navbar";
 import { MainApp } from "./MainApp/MainApp";
 import { NotePage } from "./MainApp/NotePage/NotePage";
+import { Settings } from "../Settings/Settings";
 
 export const Home = ({ user }: { user: AuthUser | null }) => {
   const [currentPage, setCurrentPage] = useState<string>("Main");
@@ -132,23 +133,24 @@ export const Home = ({ user }: { user: AuthUser | null }) => {
   }, [currentPage]);
 
   return (
-    <div className="App bg-background min-h-screen flex items-start justify-start min-w-screen flex-col relative">
-      <div className="in-app w-full">
-        <div className="hidden sm:block fixed z-150">
-          <LeftBar
-            setCurrentPage={setCurrentPage}
-            isFilterActive={isFilterActive}
-            filterActive={filterActive}
-            setFilterCategory={setFilterCategory}
-            filterCategory={filterCategory}
-            currentPage={currentPage}
-          />
-        </div>
-        <div className="sticky z-100 top-0 p-[0.1rem]">
+    <div className="App bg-background min-h-screen w-full flex flex-col sm:flex-row items-stretch">
+      <div className="hidden sm:block shrink-0 z-150">
+        <LeftBar
+          setCurrentPage={setCurrentPage}
+          isFilterActive={isFilterActive}
+          filterActive={filterActive}
+          setFilterCategory={setFilterCategory}
+          filterCategory={filterCategory}
+          currentPage={currentPage}
+        />
+      </div>
+
+      <div className="in-app flex-1 min-w-0 flex flex-col min-h-screen">
+        <div className="sticky z-100 top-0 w-full">
           <Navbar user={user} setCurrentPage={setCurrentPage} />
         </div>
 
-        <div className="flex z-50 h-full">
+        <main className="flex-1 w-full min-w-0 flex">
           {loading ? (
             <div className="w-full p-10 text-center text-sm text-muted-foreground">
               Loading workspace...
@@ -161,8 +163,10 @@ export const Home = ({ user }: { user: AuthUser | null }) => {
             />
           ) : currentPage === "Note" ? (
             <NotePage />
+          ) : currentPage === "Settings" ? (
+            <Settings user={user} />
           ) : null}
-        </div>
+        </main>
       </div>
     </div>
   );

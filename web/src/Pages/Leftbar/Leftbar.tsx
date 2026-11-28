@@ -6,10 +6,16 @@ import {
   AccordionTrigger,
 } from "@radix-ui/react-accordion";
 import { cn } from "@/lib/utils";
-import { IconCaretDown, IconHome, IconNotes } from "@tabler/icons-react";
+import {
+  IconCaretDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconHome,
+  IconNotes,
+  IconSettings,
+} from "@tabler/icons-react";
 import { handleNavigation } from "../Functions/Functions";
 import { useState } from "react";
-import { MenuIcon } from "lucide-react";
 import { LeftBarProps } from "@/Interface/Types";
 import { LogoSVG } from "@/SVG/SVGs";
 import { SwissButton, swissPalette, tagTokens } from "@shared";
@@ -56,39 +62,32 @@ export const LeftBar = ({
     <aside
       aria-label="Primary navigation"
       className={cn(
-        "h-screen bg-[#FFFFFF] text-[#000000] border-r border-[#E5E7EB] transition-[width] duration-200 flex flex-col",
+        "sticky top-0 h-screen shrink-0 bg-[#FFFFFF] text-[#000000] border-r border-[#E5E7EB] transition-[width] duration-200 ease-in-out flex flex-col",
         isCollapsed ? "w-[80px]" : "w-[256px]"
       )}
     >
-      {/* Brand Header */}
+      {/* Brand Header — Always displays Logo, no top hamburger icon */}
       <div
         className={cn(
-          "flex items-center px-4 border-b border-[#E5E7EB] h-[64px]",
-          isCollapsed ? "justify-center" : "justify-between"
+          "flex items-center px-4 border-b border-[#E5E7EB] h-[64px] shrink-0",
+          isCollapsed ? "justify-center" : "justify-start gap-2.5"
         )}
       >
-        {!isCollapsed && (
-          <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 flex items-center justify-center" aria-hidden="true">
-              <LogoSVG fillColor="#000000" />
-            </div>
-            <span className="text-base font-medium tracking-tight text-[#000000]">
-              ZenTask
-            </span>
-          </div>
-        )}
-        <SwissButton
-          variant="outline"
-          size="icon"
-          ariaLabel={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          onPress={() => setIsCollapsed(!isCollapsed)}
+        <div
+          className="w-7 h-7 flex items-center justify-center shrink-0"
+          aria-hidden="true"
         >
-          <MenuIcon className="h-4 w-4 text-[#000000]" />
-        </SwissButton>
+          <LogoSVG fillColor="#000000" />
+        </div>
+        {!isCollapsed && (
+          <span className="text-base font-medium tracking-tight text-[#000000] truncate">
+            ZenTask
+          </span>
+        )}
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 overflow-auto p-3.5 space-y-3">
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="tasks" className="w-full">
             <AccordionTrigger asChild>
@@ -98,7 +97,10 @@ export const LeftBar = ({
                   active={currentPage === "Main"}
                   ariaLabel="Tasks navigation"
                   onPress={() => callHandleNavigation("Main")}
-                  className="w-full flex items-center justify-center"
+                  className={cn(
+                    "w-full flex items-center",
+                    isCollapsed ? "justify-center px-0" : "justify-start"
+                  )}
                 >
                   <IconHome size={17} className="shrink-0" />
                   {!isCollapsed && (
@@ -153,11 +155,53 @@ export const LeftBar = ({
           active={currentPage === "Note"}
           ariaLabel="Notes navigation"
           onPress={() => callHandleNavigation("Note")}
-          className="w-full flex items-center justify-center"
+          className={cn(
+            "w-full flex items-center",
+            isCollapsed ? "justify-center px-0" : "justify-start"
+          )}
         >
           <IconNotes size={17} className="shrink-0" />
           {!isCollapsed && <span className="flex-1 text-left ml-2">Notes</span>}
         </SwissButton>
+      </div>
+
+      {/* Bottom Controls: Settings above Expand / Collapse Chevron */}
+      <div className="border-t border-[#E5E7EB] p-3.5 shrink-0 flex flex-col gap-2.5">
+        <SwissButton
+          variant="outline"
+          active={currentPage === "Settings"}
+          ariaLabel="Settings"
+          onPress={() => callHandleNavigation("Settings")}
+          className={cn(
+            "w-full flex items-center",
+            isCollapsed ? "justify-center px-0" : "justify-start"
+          )}
+        >
+          <IconSettings size={17} className="shrink-0" />
+          {!isCollapsed && (
+            <span className="flex-1 text-left ml-2">Settings</span>
+          )}
+        </SwissButton>
+
+        <div
+          className={cn(
+            "flex items-center pt-1",
+            isCollapsed ? "justify-center" : "justify-end"
+          )}
+        >
+          <SwissButton
+            variant="outline"
+            size="icon"
+            ariaLabel={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onPress={() => setIsCollapsed(!isCollapsed)}
+          >
+            {isCollapsed ? (
+              <IconChevronRight size={17} stroke={2} />
+            ) : (
+              <IconChevronLeft size={17} stroke={2} />
+            )}
+          </SwissButton>
+        </div>
       </div>
     </aside>
   );

@@ -19,15 +19,9 @@ export const MainApp = ({
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
 
   return (
-    <div
-      className="main-app
-    flex flex-col items-stretch justify-start box-border 
-    min-h-screen
-    top-0 sm:ml-[5rem] overflow-y-auto sm:p-10 w-full
-    "
-    >
-      <div className="in-main-app flex flex-col  items-center justify-start min-w-full box-border flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden scrollbar-hide">
-        <div className="hidden create-new-container sm:flex items-center justify-start gap-5 w-full sm:pl-2 pl-10 relative">
+    <div className="main-app flex flex-col items-stretch justify-start box-border flex-1 min-w-0 w-full p-4 sm:p-10">
+      <div className="in-main-app flex flex-col items-center justify-start w-full min-w-0 box-border flex-1 [&::-webkit-scrollbar]:hidden scrollbar-hide">
+        <div className="hidden create-new-container sm:flex items-center justify-start gap-5 w-full relative">
           <CreateNew
             setClicked={setClicked}
             clicked={clicked}
