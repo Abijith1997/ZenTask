@@ -3,14 +3,17 @@ import {
   IconCheck,
   IconKey,
   IconLogin,
+  IconLogout,
   IconPencil,
+  IconSparkles,
   IconX,
 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./profile.css";
+import { authApi, getAccessToken } from "@/lib/authApi";
 import { getGeminiApiKey, setGeminiApiKey } from "@/lib/geminiKey";
-import { NeuButton, NeuCard, NeuInput } from "@shared";
+import { SwissBadge, SwissButton, SwissCard, SwissInput } from "@shared";
 
 export const ProfileView = ({
   user,
@@ -39,159 +42,240 @@ export const ProfileView = ({
     };
   }, [profileOpened, user]);
 
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && profileOpened) {
+        setProfileOpened(false);
+      }
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [profileOpened, setProfileOpened]);
+
   const handleSaveGeminiKey = () => {
     setGeminiApiKey(apiKeyInput);
     setSavedKeyNotice(true);
     setTimeout(() => setSavedKeyNotice(false), 2000);
   };
 
+  const handleLogOut = async () => {
+    await authApi.signOut();
+    setProfileOpened(false);
+    navigate("/");
+  };
+
   if (!profileOpened) return null;
 
+  const isCloudUser = Boolean(user && !user.is_anonymous);
+  const assignedToken = getAccessToken();
+
   return (
-    <div className="w-screen h-screen flex items-center justify-center bg-slate-900/35 backdrop-blur-[3px] fixed top-0 left-0 z-200 px-4">
-      <NeuCard variant="raised" className="w-full max-w-lg p-6 flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-[#0F172A]">
-            Workspace Settings
-          </h2>
-          <NeuButton
-            variant="neu"
-            size="sm"
-            className="!p-2"
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Settings"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          setProfileOpened(false);
+        }
+      }}
+      className="w-screen h-screen flex items-center justify-center bg-black/50 fixed top-0 left-0 z-200 px-4"
+    >
+      <SwissCard
+        variant="overlay"
+        backgroundColor="#FFFFFF"
+        className="w-full max-w-lg p-6 sm:p-8 flex flex-col gap-6 max-h-[90vh] overflow-y-auto"
+      >
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
+          <div>
+            <p className="eyebrow !text-xs mb-1">Workspace</p>
+            <h2 className="text-2xl font-light text-[#000000]">Settings</h2>
+          </div>
+          <SwissButton
+            variant="outline"
+            size="icon"
+            ariaLabel="Close settings"
             onPress={() => setProfileOpened(false)}
           >
-            <IconX size={16} className="text-[#0F172A]" />
-          </NeuButton>
+            <IconX size={18} stroke={2} />
+          </SwissButton>
         </div>
 
-        <NeuCard variant="inset" className="p-4 flex flex-col gap-4">
-          {user ? (
-            <>
-              <div className="flex items-center gap-4 pb-3 border-b border-[#CBD5E1]">
+        <div className="flex flex-col gap-6">
+          {/* 1. Profile & Account Section */}
+          {isCloudUser ? (
+            <section className="space-y-4">
+              <p className="eyebrow !text-xs !text-[#000000]">
+                Profile &amp; Account
+              </p>
+              <div className="flex items-center gap-4 pb-4 border-b border-[#E5E7EB]">
                 {user?.user_metadata?.avatar_url ? (
                   <img
                     src={user.user_metadata.avatar_url}
                     alt="Avatar"
-                    className="w-14 h-14 object-cover rounded-full border border-white"
+                    className="w-12 h-12 object-cover border border-[#000000]"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-[#CCFBF1] text-[#115E59] font-extrabold text-lg flex items-center justify-center border border-white shrink-0">
+                  <div className="w-12 h-12 bg-[#F5F1E8] border border-[#000000] text-[#000000] font-medium text-base flex items-center justify-center shrink-0">
                     {(
                       user?.user_metadata?.full_name?.[0] ||
                       user?.email?.[0] ||
-                      "Z"
+                      "U"
                     ).toUpperCase()}
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-base font-bold text-[#0F172A] truncate">
+                  <p className="text-base font-medium text-[#000000] truncate">
                     {user?.user_metadata?.full_name ||
                       user?.email ||
                       "Signed-in User"}
                   </p>
-                  <p className="text-xs font-semibold text-[#0F766E]">
-                    Cloud sync active
-                  </p>
+                  <p className="eyebrow !text-[11px]">Cloud Sync Active</p>
                 </div>
-                <NeuButton
-                  variant="neu"
-                  size="sm"
+                <SwissButton
+                  variant="outline"
+                  size="icon"
+                  ariaLabel="Edit display name"
                   onPress={() => setEditing(!editing)}
                 >
                   <IconPencil size={15} />
-                </NeuButton>
+                </SwissButton>
               </div>
 
               <div className="space-y-3 text-sm">
                 <div>
-                  <span className="text-xs font-bold text-[#475569]">
+                  <span className="eyebrow !text-[11px] block">
                     Display Name
                   </span>
                   {editing ? (
-                    <div className="mt-1">
-                      <NeuInput
+                    <div className="mt-1.5">
+                      <SwissInput
+                        ariaLabel="Display Name"
                         value={displayName}
                         onChangeText={setDisplayName}
                       />
                     </div>
                   ) : (
-                    <p className="font-semibold text-[#0F172A] break-all">
+                    <p className="text-[#000000] mt-0.5 break-all">
                       {displayName || "-"}
                     </p>
                   )}
                 </div>
                 <div>
-                  <span className="text-xs font-bold text-[#475569]">Email</span>
-                  <p className="font-semibold text-[#0F172A] break-all">
+                  <span className="eyebrow !text-[11px] block">Email</span>
+                  <p className="text-[#000000] mt-0.5 break-all">
                     {user?.email || "-"}
                   </p>
                 </div>
               </div>
-            </>
-          ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#CBD5E1]">
-              <div>
-                <p className="text-sm font-bold text-[#0F172A]">
-                  Local Guest Workspace
-                </p>
-                <p className="text-xs text-[#334155] mt-0.5">
-                  Tasks and notes save locally on this device. Sign in anytime
-                  to sync across devices.
-                </p>
+
+              <div className="pt-1">
+                <SwissButton
+                  variant="outline"
+                  size="sm"
+                  onPress={handleLogOut}
+                >
+                  <IconLogout size={14} />
+                  <span>Log Out</span>
+                </SwissButton>
               </div>
-              <NeuButton
-                variant="primary"
-                size="sm"
-                className="shrink-0"
-                onPress={() => {
-                  setProfileOpened(false);
-                  navigate("/login");
-                }}
-              >
-                <IconLogin size={15} />
-                <span>Sign In</span>
-              </NeuButton>
-            </div>
+            </section>
+          ) : (
+            <section className="band p-4 flex flex-col gap-3 border-t-2 border-[#000000]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium uppercase tracking-[0.08em] text-[#000000]">
+                  Profile · Anonymous Session
+                </p>
+                <SwissBadge
+                  tone="solid"
+                  label={assignedToken ? "Token Active · Device Only" : "Local"}
+                />
+              </div>
+              <p className="text-xs text-[#4B5563] leading-relaxed">
+                Signed in locally with browser token{" "}
+                <code className="text-[#000000]">
+                  {user?.id ? `${user.id.slice(0, 8)}...` : "active"}
+                </code>
+                . Tasks and notes stay in this browser&apos;s cache and cookies.
+                Sign in with Email or Google to sync across devices.
+              </p>
+              <div className="pt-1">
+                <SwissButton
+                  variant="primary"
+                  size="sm"
+                  onPress={() => {
+                    setProfileOpened(false);
+                    navigate("/login");
+                  }}
+                >
+                  <IconLogin size={14} />
+                  <span>Sign In to Enable Device Sync</span>
+                </SwissButton>
+              </div>
+            </section>
           )}
 
-          {/* Gemini API Key Section */}
-          <div className="flex flex-col gap-2 pt-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-              <IconKey size={15} className="text-[#4F46E5]" />
-              <span>Gemini API Key (AI Task Analysis &amp; Simplification)</span>
+          {/* 2. Gemini API Key Section */}
+          <section className="pt-5 border-t border-[#E5E7EB] flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 eyebrow !text-xs !text-[#000000]">
+              <IconKey size={14} aria-hidden="true" />
+              <span>AI Configuration · Gemini API Key</span>
             </div>
-            <p className="text-xs text-[#334155]">
-              Stored locally in your browser to break down and simplify tasks on
+            <p className="text-xs text-[#4B5563]">
+              Stored locally in your browser to analyze and simplify tasks on
               request.
             </p>
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <NeuInput
+                <SwissInput
                   secureTextEntry
+                  ariaLabel="Gemini API Key"
                   placeholder="Paste your Gemini API key (AIza...)"
                   value={apiKeyInput}
                   onChangeText={setApiKeyInput}
                 />
               </div>
-              <NeuButton
-                variant="ai"
+              <SwissButton
+                variant="primary"
                 size="md"
-                className="shrink-0"
+                className="shrink-0 h-10"
                 onPress={handleSaveGeminiKey}
               >
                 {savedKeyNotice ? (
                   <>
-                    <IconCheck size={15} />
+                    <IconCheck size={14} />
                     <span>Saved</span>
                   </>
                 ) : (
                   <span>Save</span>
                 )}
-              </NeuButton>
+              </SwissButton>
             </div>
-          </div>
-        </NeuCard>
-      </NeuCard>
+          </section>
+
+          {/* 3. General / Onboarding Section */}
+          <section className="pt-5 border-t border-[#E5E7EB] flex items-center justify-between gap-4">
+            <div>
+              <p className="eyebrow !text-xs !text-[#000000]">Application</p>
+              <p className="text-xs text-[#4B5563] mt-0.5">
+                Revisit the ZenTask introduction and live AI overview.
+              </p>
+            </div>
+            <SwissButton
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onPress={() => {
+                setProfileOpened(false);
+                navigate("/welcome");
+              }}
+            >
+              <IconSparkles size={14} />
+              <span>Welcome Tour</span>
+            </SwissButton>
+          </section>
+        </div>
+      </SwissCard>
     </div>
   );
 };

@@ -12,8 +12,7 @@ export const Input = React.forwardRef<
       data-slot="input"
       ref={ref}
       className={cn(
-        "neu-inset text-foreground placeholder:text-[#475569] selection:bg-primary selection:text-primary-foreground flex h-10 w-full min-w-0 rounded-xl px-3.5 py-2 text-sm font-medium transition-shadow outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-semibold file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
-        "focus-visible:ring-2 focus-visible:ring-ring",
+        "bg-[#FFFFFF] text-[#000000] placeholder:text-[#4B5563] selection:bg-[#000000] selection:text-[#FFFFFF] border border-[#000000] flex h-10 w-full min-w-0 rounded-none px-3.5 py-2 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#000000] focus-visible:outline-offset-[3px] file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-xs file:uppercase file:tracking-[0.08em] file:text-[#000000] disabled:pointer-events-none disabled:cursor-not-allowed disabled:border-[#808080] disabled:text-[#4B5563]",
         className
       )}
       {...props}

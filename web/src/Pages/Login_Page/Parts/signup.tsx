@@ -7,7 +7,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { supabase } from "../../../supabaseClient";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Input } from "@/components/ui/input";
 import { formSchema } from "./formSchema";
@@ -15,7 +14,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { SignUpFormValues } from "@/Interface/Types";
-import { NeuButton } from "@shared";
+import { authApi } from "@/lib/authApi";
+import { useNavigate } from "react-router-dom";
+import { SwissButton } from "@shared";
 
 interface Props {
   isSignUpActive: boolean;
@@ -25,6 +26,8 @@ interface Props {
 export const SignUp = ({ setIsSignUpActive }: Props) => {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -39,52 +42,59 @@ export const SignUp = ({ setIsSignUpActive }: Props) => {
   const onSubmit = async (values: SignUpFormValues) => {
     setErrorMsg(null);
     setStatusMsg(null);
-    const { email, password } = values;
+    setSubmitting(true);
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
-        },
+      const result = await authApi.signUp({
+        email: values.email,
+        password: values.password,
+        displayName: values.displayName,
+        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
       });
-      if (error) {
-        setErrorMsg(error.message);
-        return;
-      }
-      if (data?.user) {
-        setStatusMsg("Account created! Check your email to confirm.");
+
+      if (result.session) {
+        navigate("/get-details");
+      } else {
+        setStatusMsg("Account created. Check your email to confirm.");
       }
     } catch (error) {
       setErrorMsg((error as Error).message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="flex flex-col gap-5 w-full">
-      <div className="flex items-center justify-between">
-        <NeuButton
-          variant="neu"
+      <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
+        <div>
+          <p className="eyebrow !text-xs mb-1">Registration</p>
+          <h2 className="text-2xl font-light text-[#000000]">Create Account</h2>
+        </div>
+        <SwissButton
+          variant="outline"
           size="sm"
           onPress={() => setIsSignUpActive(false)}
+          ariaLabel="Back to sign in"
         >
-          <IconArrowLeft size={15} />
+          <IconArrowLeft size={14} />
           <span>Back</span>
-        </NeuButton>
-        <h2 className="text-lg font-extrabold text-[#0F172A]">
-          Create Account
-        </h2>
-        <div className="w-16" />
+        </SwissButton>
       </div>
 
       {errorMsg && (
-        <div className="w-full rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#7F1D1D] px-3.5 py-2 text-xs font-semibold">
+        <div
+          role="alert"
+          className="w-full border border-[#000000] border-t-2 bg-[#F5F1E8] text-[#000000] px-3.5 py-2.5 text-xs"
+        >
           {errorMsg}
         </div>
       )}
 
       {statusMsg && (
-        <div className="w-full rounded-xl bg-[#CCFBF1] border border-[#5EEAD4] text-[#115E59] px-3.5 py-2 text-xs font-semibold">
+        <div
+          role="status"
+          className="w-full border border-[#000000] border-t-2 bg-[#F5F1E8] text-[#000000] px-3.5 py-2.5 text-xs"
+        >
           {statusMsg}
         </div>
       )}
@@ -99,9 +109,7 @@ export const SignUp = ({ setIsSignUpActive }: Props) => {
             name="email"
             render={({ field }) => (
               <FormItem className="w-full">
-                <FormLabel className="text-xs font-bold text-[#334155]">
-                  Email
-                </FormLabel>
+                <FormLabel className="eyebrow !text-xs">Email</FormLabel>
                 <FormControl>
                   <Input type="email" placeholder="you@example.com" {...field} />
                 </FormControl>
@@ -114,11 +122,13 @@ export const SignUp = ({ setIsSignUpActive }: Props) => {
             name="displayName"
             render={({ field }) => (
               <FormItem className="w-full">
-                <FormLabel className="text-xs font-bold text-[#334155]">
-                  Display Name
-                </FormLabel>
+                <FormLabel className="eyebrow !text-xs">Display Name</FormLabel>
                 <FormControl>
-                  <Input type="text" placeholder="How we should call you" {...field} />
+                  <Input
+                    type="text"
+                    placeholder="How we should address you"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -129,9 +139,7 @@ export const SignUp = ({ setIsSignUpActive }: Props) => {
             name="password"
             render={({ field }) => (
               <FormItem className="w-full">
-                <FormLabel className="text-xs font-bold text-[#334155]">
-                  Password
-                </FormLabel>
+                <FormLabel className="eyebrow !text-xs">Password</FormLabel>
                 <FormControl>
                   <Input
                     type="password"
@@ -148,7 +156,7 @@ export const SignUp = ({ setIsSignUpActive }: Props) => {
             name="confirmPassword"
             render={({ field }) => (
               <FormItem className="w-full">
-                <FormLabel className="text-xs font-bold text-[#334155]">
+                <FormLabel className="eyebrow !text-xs">
                   Confirm Password
                 </FormLabel>
                 <FormControl>
@@ -163,12 +171,13 @@ export const SignUp = ({ setIsSignUpActive }: Props) => {
             )}
           />
 
-          <NeuButton
+          <SwissButton
             type="submit"
             variant="primary"
             size="md"
+            disabled={submitting}
             className="w-full mt-2"
-            label="Create Account"
+            label={submitting ? "Creating..." : "Create Account"}
           />
         </form>
       </Form>

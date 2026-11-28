@@ -49,7 +49,8 @@ export const MainApp = ({
         <div className="fixed sm:hidden bottom-5 right-10 z-50 flex items-center justify-center">
           <div className="button-container">
             <Button
-              className="!rounded-full text-white shadow-lg active:bg-accent !h-[4rem] w-[4rem]"
+              aria-label="Create new task or note"
+              className="rounded-none bg-[#000000] text-[#FFFFFF] hover:bg-[#1F2937] border border-[#000000] !h-[3.5rem] w-[3.5rem]"
               onClick={() => setOpen(!open)}
             >
               <IconPlus size={20} />
@@ -72,7 +73,7 @@ export const MainApp = ({
           </div>
         </div>
         {clicked && (
-          <div className="for-floating z-[1000] fixed top-0 left-0 w-screen h-full flex items-center justify-center backdrop-blur-sm">
+          <div className="for-floating z-[1000] fixed top-0 left-0 w-screen h-full flex items-center justify-center bg-black/40">
             <FloatingContainer
               clicked={clicked}
               setSelectedTask={setSelectedTask}

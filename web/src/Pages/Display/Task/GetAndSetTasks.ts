@@ -23,7 +23,7 @@ export const getAndSetTasks = ({
   setCompletedTasks,
   setIncompleteTasks,
 }: getAndSetTasksProps) => {
-  if (!user) {
+  if (!user || user.is_anonymous) {
     splitAndSortTasks(tasks, setCompletedTasks, setIncompleteTasks);
     return;
   }

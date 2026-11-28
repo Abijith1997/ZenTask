@@ -7,7 +7,7 @@ import {
 } from "@radix-ui/react-dropdown-menu";
 import { IconSortAscending, IconSortDescending } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
-import { NeuButton, NeuCard } from "@shared";
+import { SwissButton, SwissCard } from "@shared";
 
 export const SortTasks = ({
   sortCriterion,
@@ -33,42 +33,45 @@ export const SortTasks = ({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <div>
-          <NeuButton variant="neu" size="sm">
+          <SwissButton variant="outline" size="sm" ariaLabel="Sort tasks">
             <span>{sortCriterion === "default" ? "Sort By" : displaySort}</span>
-          </NeuButton>
+          </SwissButton>
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="z-[1000]">
-        <NeuCard variant="raised" className="w-[165px] p-2 flex flex-col gap-1">
+        <SwissCard
+          variant="overlay"
+          className="w-[185px] p-1.5 flex flex-col divide-y divide-[#E5E7EB]"
+        >
           <DropdownMenuItem
-            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
+            className="text-xs uppercase tracking-[0.08em] text-[#000000] flex items-center justify-between cursor-pointer hover:bg-[#F5F1E8] px-3 py-2.5 outline-none"
             onClick={() => setSortCriterion("dateAsc")}
           >
             <span>Date (Earliest)</span>
-            <IconSortAscending size={15} />
+            <IconSortAscending size={14} />
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
+            className="text-xs uppercase tracking-[0.08em] text-[#000000] flex items-center justify-between cursor-pointer hover:bg-[#F5F1E8] px-3 py-2.5 outline-none"
             onClick={() => setSortCriterion("dateDesc")}
           >
             <span>Date (Latest)</span>
-            <IconSortDescending size={15} />
+            <IconSortDescending size={14} />
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
+            className="text-xs uppercase tracking-[0.08em] text-[#000000] flex items-center justify-between cursor-pointer hover:bg-[#F5F1E8] px-3 py-2.5 outline-none"
             onClick={() => setSortCriterion("priorityDesc")}
           >
-            <span>Priority (High first)</span>
-            <IconSortDescending size={15} />
+            <span>Priority (High)</span>
+            <IconSortDescending size={14} />
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
+            className="text-xs uppercase tracking-[0.08em] text-[#000000] flex items-center justify-between cursor-pointer hover:bg-[#F5F1E8] px-3 py-2.5 outline-none"
             onClick={() => setSortCriterion("priorityAsc")}
           >
-            <span>Priority (Low first)</span>
-            <IconSortAscending size={15} />
+            <span>Priority (Low)</span>
+            <IconSortAscending size={14} />
           </DropdownMenuItem>
-        </NeuCard>
+        </SwissCard>
       </DropdownMenuContent>
     </DropdownMenu>
   );

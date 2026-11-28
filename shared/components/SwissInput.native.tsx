@@ -1,22 +1,24 @@
 import React from "react";
 import { StyleSheet, TextInput, type TextStyle } from "react-native";
-import { neumorphicLight } from "../theme/neumorphic";
-import type { NeuInputProps } from "./types";
+import { swissPalette } from "../theme/swiss";
+import type { SwissInputProps } from "./types";
 
-export const NeuInput: React.FC<NeuInputProps> = ({
+export const SwissInput: React.FC<SwissInputProps> = ({
   value,
   onChangeText,
   placeholder,
   secureTextEntry = false,
   multiline = false,
   style,
+  ariaLabel,
 }) => {
   return (
     <TextInput
+      accessibilityLabel={ariaLabel ?? placeholder}
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={neumorphicLight.textMuted}
+      placeholderTextColor={swissPalette.textSecondary}
       secureTextEntry={secureTextEntry}
       multiline={multiline}
       style={[
@@ -30,15 +32,14 @@ export const NeuInput: React.FC<NeuInputProps> = ({
 
 const styles = StyleSheet.create({
   input: {
-    backgroundColor: neumorphicLight.surfaceSubtle,
-    color: neumorphicLight.textPrimary,
-    borderColor: neumorphicLight.borderSubtle,
+    backgroundColor: swissPalette.white,
+    color: swissPalette.black,
+    borderColor: swissPalette.black,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 0,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    fontWeight: "500",
   },
   multiline: {
     minHeight: 84,

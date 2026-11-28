@@ -1,12 +1,5 @@
-import { supabase } from "@/supabaseClient";
+import { authApi } from "@/lib/authApi";
 import { useNavigate } from "react-router-dom";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@radix-ui/react-dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@radix-ui/react-avatar";
 import {
   IconFilter,
   IconHome,
@@ -17,8 +10,8 @@ import {
   IconNote,
   IconNotes,
   IconSearch,
+  IconSettings,
   IconSparkles,
-  IconUser,
   IconX,
 } from "@tabler/icons-react";
 import {
@@ -36,7 +29,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/Store";
 import { FloatingContainer } from "../Home/MainApp/CreateNew/Floating";
 import { ProfileView } from "../Profile/Profile";
-import { getPriorityToken, NeuButton, NeuCard, neumorphicLight } from "@shared";
+import { getPriorityToken, SwissButton, SwissCard } from "@shared";
 
 export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
   const [clicked, setClicked] = useState(false);
@@ -53,19 +46,13 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
   const [onlyTasks, setOnlyTasks] = useState<boolean>(false);
   const [note, setNote] = useState<Note | undefined>(undefined);
   const [open, setOpen] = useState(false);
-  const [openDDM, setOpenDDM] = useState(false);
   const navigate = useNavigate();
   const [profileOpened, setProfileOpened] = useState<boolean>(false);
 
   const handleLogOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Error logging out:", error.message);
-    } else {
-      setOpen(false);
-      setOpenDDM(false);
-      navigate("/");
-    }
+    await authApi.signOut();
+    setOpen(false);
+    navigate("/");
   };
 
   const callHandleNavigation = (page: string) => {
@@ -73,10 +60,9 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
     setOpen(false);
   };
 
-  const handleProfile = () => {
+  const handleOpenSettings = () => {
     setProfileOpened(true);
     setOpen(false);
-    setOpenDDM(false);
   };
 
   useEffect(() => {
@@ -145,53 +131,49 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
         note={note}
       />
 
-      <header
-        className="top-navbar flex flex-row justify-between sm:justify-end items-center h-[68px] px-4 sm:px-8 w-full z-50 sticky top-0 border-b border-[#CBD5E1]"
-        style={{
-          backgroundColor: neumorphicLight.bg,
-          color: neumorphicLight.textPrimary,
-        }}
-      >
+      <header className="top-navbar flex flex-row justify-between sm:justify-end items-center h-[64px] px-4 sm:px-8 w-full z-50 sticky top-0 bg-[#FFFFFF] text-[#000000] border-b border-[#E5E7EB]">
         {/* Mobile Brand Title */}
-        <span className="sm:hidden font-extrabold text-lg text-[#0F172A]">
+        <span className="sm:hidden font-medium text-base tracking-tight text-[#000000]">
           ZenTask
         </span>
 
-        {/* Unified High-Contrast Neumorphic Search Bar */}
+        {/* Swiss Search Bar */}
         <div
           ref={searchWrapperRef}
           className="relative flex items-center w-full max-w-[230px] sm:max-w-[340px] mx-2 sm:mr-4"
         >
           <IconSearch
-            size={16}
-            className="absolute left-3.5 text-[#475569] pointer-events-none"
+            size={15}
+            className="absolute left-3.5 text-[#4B5563] pointer-events-none"
+            aria-hidden="true"
           />
           <Input
+            aria-label="Search tasks and notes"
             placeholder="Search tasks & notes..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 pr-16 h-10 text-xs sm:text-sm"
+            className="pl-9 pr-16 h-9 text-xs sm:text-sm"
           />
-          <div className="absolute right-2.5 flex items-center gap-1.5">
+          <div className="absolute right-2 flex items-center gap-1">
             {searchQuery && (
               <button
                 type="button"
                 onClick={clearSearch}
-                className="p-1 rounded-md text-[#475569] hover:text-[#0F172A]"
+                className="p-1 text-[#000000] hover:bg-[#F5F1E8] transition-colors duration-200"
                 aria-label="Clear search"
               >
-                <IconX size={14} />
+                <IconX size={15} stroke={2} />
               </button>
             )}
             <button
               type="button"
               onClick={() => setFilterOpen((prev) => !prev)}
-              className={`p-1 rounded-md transition-colors ${
+              className={`p-1 border transition-colors duration-200 ${
                 onlyTasks || onlyNotes
-                  ? "text-[#0F766E] bg-[#CCFBF1]"
-                  : "text-[#475569] hover:text-[#0F172A]"
+                  ? "bg-[#000000] text-[#FFFFFF] border-[#000000]"
+                  : "border-transparent text-[#000000] hover:bg-[#F5F1E8] hover:border-[#000000]"
               }`}
-              aria-label="Filter search"
+              aria-label="Filter search results"
             >
               <IconFilter size={15} />
             </button>
@@ -199,12 +181,12 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
 
           {/* Search Scope Filter Popover */}
           {filterOpen && (
-            <NeuCard
-              variant="raised"
-              className="absolute top-12 right-0 z-50 p-2.5 flex items-center gap-2"
+            <SwissCard
+              variant="overlay"
+              className="absolute top-11 right-0 z-50 p-3 flex items-center gap-2"
             >
-              <NeuButton
-                variant="neu"
+              <SwissButton
+                variant="outline"
                 size="sm"
                 active={onlyTasks}
                 onPress={() => {
@@ -213,9 +195,9 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
                 }}
               >
                 Tasks
-              </NeuButton>
-              <NeuButton
-                variant="neu"
+              </SwissButton>
+              <SwissButton
+                variant="outline"
                 size="sm"
                 active={onlyNotes}
                 onPress={() => {
@@ -224,15 +206,15 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
                 }}
               >
                 Notes
-              </NeuButton>
-            </NeuCard>
+              </SwissButton>
+            </SwissCard>
           )}
 
           {/* Search Results Dropdown */}
           {searchQuery.trim().length > 0 && (
-            <NeuCard
-              variant="raised"
-              className="absolute top-12 left-0 right-0 z-50 p-2 max-h-[360px] overflow-y-auto space-y-1"
+            <SwissCard
+              variant="overlay"
+              className="absolute top-11 left-0 right-0 z-50 p-2 max-h-[360px] overflow-y-auto divide-y divide-[#E5E7EB]"
             >
               {filteredTasks.map((t) => {
                 const pToken = getPriorityToken(t.Priority);
@@ -246,11 +228,11 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
                       setClicked(true);
                       clearSearch();
                     }}
-                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#DCE4EE] flex items-center gap-2.5 transition-colors"
-                    style={{ borderLeft: `4px solid ${pToken.accent}` }}
+                    className="w-full text-left px-3 py-2.5 hover:bg-[#F5F1E8] flex items-center gap-2.5 transition-colors duration-200"
+                    style={{ borderLeft: `2px solid ${pToken.ruleColor}` }}
                   >
-                    <IconList size={15} className="text-[#334155] shrink-0" />
-                    <span className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
+                    <IconList size={14} className="text-[#4B5563] shrink-0" />
+                    <span className="text-xs sm:text-sm text-[#000000] truncate">
                       {t.Title}
                     </span>
                   </button>
@@ -267,192 +249,124 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
                     setClicked(true);
                     clearSearch();
                   }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#DCE4EE] flex items-center gap-2.5 transition-colors"
+                  className="w-full text-left px-3 py-2.5 hover:bg-[#F5F1E8] flex items-center gap-2.5 transition-colors duration-200"
                 >
-                  <IconNote size={15} className="text-[#0F766E] shrink-0" />
-                  <span className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
+                  <IconNote size={14} className="text-[#000000] shrink-0" />
+                  <span className="text-xs sm:text-sm text-[#000000] truncate">
                     {n.Title || "Untitled Note"}
                   </span>
                 </button>
               ))}
 
               {filteredTasks.length === 0 && filteredNotes.length === 0 && (
-                <div className="text-center text-xs font-medium text-[#475569] py-3">
+                <div className="text-center text-xs text-[#4B5563] py-3">
                   No matching tasks or notes.
                 </div>
               )}
-            </NeuCard>
+            </SwissCard>
           )}
         </div>
 
-        {/* Desktop Actions */}
+        {/* Desktop Actions: Sign In + Settings (ZT Avatar Button Removed) */}
         <div className="hidden sm:flex items-center gap-3">
-          {!user && (
-            <NeuButton
-              variant="neu"
+          {(!user || user.is_anonymous) && (
+            <SwissButton
+              variant="outline"
               size="sm"
               onPress={() => navigate("/login")}
             >
-              <IconLogin size={15} />
+              <IconLogin size={14} />
               <span>Sign In</span>
-            </NeuButton>
+            </SwissButton>
           )}
 
-          <DropdownMenu open={openDDM} onOpenChange={setOpenDDM}>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="neu-sm w-10 h-10 rounded-full p-0.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
-                aria-label="Account and workspace menu"
-              >
-                <Avatar className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-[#CCFBF1]">
-                  {user?.user_metadata?.avatar_url ? (
-                    <AvatarImage
-                      className="rounded-full object-cover w-full h-full"
-                      src={user.user_metadata.avatar_url}
-                      alt="User avatar"
-                    />
-                  ) : null}
-                  <AvatarFallback className="text-xs font-extrabold text-[#115E59]">
-                    ZT
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent
-              align="end"
-              sideOffset={8}
-              className="z-50 min-w-[200px]"
-            >
-              <NeuCard variant="raised" className="p-3 flex flex-col gap-2">
-                <NeuButton
-                  variant="neu"
-                  size="sm"
-                  className="w-full justify-start"
-                  onPress={handleProfile}
-                >
-                  <IconUser size={15} />
-                  <span>Settings &amp; AI Key</span>
-                </NeuButton>
-
-                <NeuButton
-                  variant="neu"
-                  size="sm"
-                  className="w-full justify-start"
-                  onPress={() => {
-                    setOpenDDM(false);
-                    navigate("/welcome");
-                  }}
-                >
-                  <IconSparkles size={15} className="text-[#4F46E5]" />
-                  <span>Welcome Tour</span>
-                </NeuButton>
-
-                <DropdownMenuSeparator className="h-px bg-[#CBD5E1] my-0.5" />
-
-                {user ? (
-                  <NeuButton
-                    variant="danger"
-                    size="sm"
-                    className="w-full"
-                    onPress={handleLogOut}
-                  >
-                    <IconLogout size={15} />
-                    <span>Log out</span>
-                  </NeuButton>
-                ) : (
-                  <NeuButton
-                    variant="primary"
-                    size="sm"
-                    className="w-full"
-                    onPress={() => {
-                      setOpenDDM(false);
-                      navigate("/login");
-                    }}
-                  >
-                    <IconLogin size={15} />
-                    <span>Sign In</span>
-                  </NeuButton>
-                )}
-              </NeuCard>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SwissButton
+            variant="outline"
+            size="sm"
+            ariaLabel="Open settings"
+            onPress={handleOpenSettings}
+          >
+            <IconSettings size={15} />
+            <span>Settings</span>
+          </SwissButton>
         </div>
 
         {/* Mobile Drawer Menu */}
         <div className="sm:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <NeuButton variant="neu" size="icon">
-                <IconMenu2 size={20} className="text-[#0F172A]" />
-              </NeuButton>
+              <SwissButton
+                variant="outline"
+                size="icon"
+                ariaLabel="Open mobile navigation menu"
+              >
+                <IconMenu2 size={18} className="text-[#000000]" />
+              </SwissButton>
             </SheetTrigger>
             <SheetContent
               side="right"
-              className="z-400 w-[260px] border-l border-[#CBD5E1] p-5"
-              style={{ backgroundColor: neumorphicLight.bg }}
+              className="z-400 w-[260px] bg-[#FFFFFF] border-l border-[#000000] p-6"
             >
               <SheetHeader className="h-full flex flex-col justify-between pb-4">
-                <div className="space-y-4">
-                  <SheetTitle className="text-[#0F172A] text-lg font-extrabold text-left">
-                    ZenTask Menu
+                <div className="space-y-5">
+                  <SheetTitle className="text-[#000000] text-lg font-light uppercase tracking-[0.08em] text-left border-b border-[#E5E7EB] pb-3">
+                    Menu
                   </SheetTitle>
 
-                  <div className="flex flex-col gap-3">
-                    <NeuButton
-                      variant="neu"
+                  <div className="flex flex-col gap-2.5">
+                    <SwissButton
+                      variant="outline"
                       className="w-full justify-start"
                       onPress={() => callHandleNavigation("Main")}
                     >
-                      <IconHome size={18} />
+                      <IconHome size={16} />
                       <span>Tasks</span>
-                    </NeuButton>
+                    </SwissButton>
 
-                    <NeuButton
-                      variant="neu"
+                    <SwissButton
+                      variant="outline"
                       className="w-full justify-start"
                       onPress={() => callHandleNavigation("Note")}
                     >
-                      <IconNotes size={18} />
+                      <IconNotes size={16} />
                       <span>Notes</span>
-                    </NeuButton>
+                    </SwissButton>
 
-                    <NeuButton
-                      variant="neu"
+                    <SwissButton
+                      variant="outline"
                       className="w-full justify-start"
                       onPress={() => {
                         setOpen(false);
                         navigate("/welcome");
                       }}
                     >
-                      <IconSparkles size={18} className="text-[#4F46E5]" />
+                      <IconSparkles size={16} />
                       <span>Welcome Tour</span>
-                    </NeuButton>
+                    </SwissButton>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 pt-4 border-t border-[#CBD5E1]">
-                  <NeuButton
-                    variant="neu"
+                <div className="flex flex-col gap-2.5 pt-4 border-t border-[#E5E7EB]">
+                  <SwissButton
+                    variant="outline"
                     className="w-full justify-start"
-                    onPress={handleProfile}
+                    onPress={handleOpenSettings}
                   >
-                    <IconUser size={18} />
-                    <span>Settings &amp; AI Key</span>
-                  </NeuButton>
+                    <IconSettings size={16} />
+                    <span>Settings</span>
+                  </SwissButton>
 
-                  {user ? (
-                    <NeuButton
-                      variant="danger"
+                  {user && !user.is_anonymous ? (
+                    <SwissButton
+                      variant="primary"
                       className="w-full"
                       onPress={handleLogOut}
                     >
-                      <IconLogout size={18} />
-                      <span>Log out</span>
-                    </NeuButton>
+                      <IconLogout size={16} />
+                      <span>Log Out</span>
+                    </SwissButton>
                   ) : (
-                    <NeuButton
+                    <SwissButton
                       variant="primary"
                       className="w-full"
                       onPress={() => {
@@ -460,9 +374,9 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
                         navigate("/login");
                       }}
                     >
-                      <IconLogin size={18} />
-                      <span>Sign In (Optional)</span>
-                    </NeuButton>
+                      <IconLogin size={16} />
+                      <span>Sign In</span>
+                    </SwissButton>
                   )}
                 </div>
               </SheetHeader>

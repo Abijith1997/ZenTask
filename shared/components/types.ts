@@ -1,20 +1,21 @@
 import type { ReactNode } from "react";
-import type { PriorityKey, TagKey } from "../theme/neumorphic";
+import type { PriorityKey, TagKey } from "../theme/swiss";
 
-export interface NeuCardProps {
+export interface SwissCardProps {
   children?: ReactNode;
-  variant?: "raised" | "sm" | "inset" | "flat";
-  accentColor?: string;
+  variant?: "rule" | "band" | "overlay" | "divider";
+  topRuleColor?: string;
   backgroundColor?: string;
   className?: string;
   style?: Record<string, unknown>;
   onPress?: () => void;
+  ariaLabel?: string;
 }
 
-export interface NeuButtonProps {
+export interface SwissButtonProps {
   children?: ReactNode;
   label?: string;
-  variant?: "neu" | "primary" | "ai" | "danger" | "ghost";
+  variant?: "primary" | "outline" | "ghost" | "paper";
   size?: "sm" | "md" | "lg" | "icon";
   active?: boolean;
   disabled?: boolean;
@@ -22,9 +23,10 @@ export interface NeuButtonProps {
   className?: string;
   style?: Record<string, unknown>;
   onPress?: () => void;
+  ariaLabel?: string;
 }
 
-export interface NeuInputProps {
+export interface SwissInputProps {
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -33,17 +35,18 @@ export interface NeuInputProps {
   rows?: number;
   className?: string;
   style?: Record<string, unknown>;
+  ariaLabel?: string;
 }
 
-export interface NeuBadgeProps {
+export interface SwissBadgeProps {
   label?: string;
   priority?: PriorityKey | string;
   tag?: TagKey;
-  tone?: "neutral" | "primary" | "ai" | "danger";
+  tone?: "default" | "paper" | "solid";
   className?: string;
 }
 
-export interface NeuCheckboxProps {
+export interface SwissCheckboxProps {
   checked: boolean;
   onToggle: () => void;
   label?: string;

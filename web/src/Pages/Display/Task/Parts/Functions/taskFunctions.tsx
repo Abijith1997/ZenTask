@@ -27,11 +27,10 @@ export const deleteTask = async (
 };
 
 export const getDueColor = ({ minutesUntilDue, checked }: dueColorProps) => {
-  if (checked) return "text-[#64748B]";
-  if (minutesUntilDue < 0) return "text-[#B91C1C] font-bold";
-  if (minutesUntilDue < 60) return "text-[#B45309] font-semibold";
-  if (minutesUntilDue < 1440) return "text-[#92400E] font-semibold";
-  return "text-[#0F766E] font-semibold";
+  if (checked) return "text-[#4B5563]";
+  if (minutesUntilDue < 0) return "text-[#000000] underline underline-offset-4 font-medium";
+  if (minutesUntilDue < 60) return "text-[#000000] font-medium";
+  return "text-[#4B5563]";
 };
 
 export const handleSave = async ({

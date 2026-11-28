@@ -1,9 +1,6 @@
-import { supabase } from "@/supabaseClient";
-import { User as SupabaseUser } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
-import { User, Upload } from "lucide-react";
+import { User as UserIcon, Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { z } from "zod";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,55 +10,39 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from "@/components/ui/form";
-import { userData } from "@/Interface/Types";
-import { insertUserInDB } from "@/Slices/UserSlice";
+import type { AuthUser } from "@/Interface/Types";
+import { setUser as setReduxUser } from "@/Slices/UserSlice";
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/Store";
 import { useNavigate } from "react-router-dom";
+import { authApi, getStoredUser } from "@/lib/authApi";
+import { SwissButton, SwissCard } from "@shared";
+
+const fileToBase64 = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
 export const GetDetails = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [user, setUser] = useState<SupabaseUser | null>(null);
-  const [imageURL, setImageURL] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
   const [profilePic, setProfilePic] = useState<File | null>(null);
   const [previewURL, setPreviewURL] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const getUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (error) throw error;
-      setUser(data?.user);
-      return data.user;
-    };
-    getUser();
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      setPreviewURL(user.user_metadata.avatar_url);
-    }
-  }, [user]);
-
-  const handleProfilePicUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setProfilePic(file); // ✅ store the actual File
-      setPreviewURL(URL.createObjectURL(file)); // ✅ store the preview URL
-    }
-  };
-
-  const removeImage = () => {
-    setProfilePic(null);
-  };
 
   const form = useForm<z.infer<typeof userSchema>>({
     resolver: zodResolver(userSchema),
     defaultValues: {
       id: user?.id || "",
-      display_name: user?.user_metadata.full_name || "",
+      display_name: user?.user_metadata?.full_name || "",
       email: user?.email || "",
       created_at: user?.created_at || new Date().toISOString(),
       first_name: "",
@@ -71,189 +52,199 @@ export const GetDetails = () => {
   });
 
   useEffect(() => {
-    if (user) {
-      console.log(user?.id);
-      form.setValue("id", user?.id);
-      form.setValue("email", user?.email!);
-      form.setValue("created_at", user?.created_at);
-    }
-  }, [user, form]);
+    authApi
+      .getMe()
+      .then((res) => {
+        setUser(res.user);
+        if (res.user.user_metadata?.avatar_url) {
+          setPreviewURL(String(res.user.user_metadata.avatar_url));
+        }
+        form.setValue("id", res.user.id);
+        form.setValue("email", res.user.email || "");
+        form.setValue(
+          "created_at",
+          res.user.created_at || new Date().toISOString()
+        );
+        if (res.user.user_metadata?.full_name) {
+          form.setValue(
+            "display_name",
+            String(res.user.user_metadata.full_name)
+          );
+        }
+      })
+      .catch(() => {
+        navigate("/login");
+      });
+  }, [form, navigate]);
 
-  useEffect(() => {
-    if (user?.user_metadata.full_name) {
-      form.setValue("display_name", user.user_metadata.full_name);
+  const handleProfilePicUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setProfilePic(file);
+      setPreviewURL(URL.createObjectURL(file));
     }
-  }, [user, form]);
+  };
 
   const onSubmit = async (data: z.infer<typeof userSchema>) => {
-    console.log(data);
-    console.log(profilePic, "Profile Pic");
-    if (profilePic) {
-      const fileName = `${Date.now()}-${profilePic.name}`;
-      const { data, error } = await supabase.storage
-        .from("profilepicture")
-        .upload(fileName, profilePic);
-      console.log(data, error);
-      if (error) {
-        console.error("Error uploading image:", error.message);
-      } else {
-        const { data: url } = supabase.storage
-          .from("profilepicture")
-          .getPublicUrl(fileName);
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      let profilePicBase64: string | undefined;
+      if (profilePic) {
+        profilePicBase64 = await fileToBase64(profilePic);
+      }
 
-        setImageURL(url.publicUrl);
-      }
-    }
-    if (user) {
-      try {
-        const newUser: userData = {
-          id: user.id as `${string}-${string}-${string}-${string}-${string}`,
-          email: user.email,
-          Phone: data.phone || "",
-          created_at: new Date().toISOString(),
-          F_Name: data.first_name,
-          L_Name: data.last_name,
-          Display_name: data.display_name,
-          profile_pic: imageURL || null,
-        };
-        const result = await dispatch(insertUserInDB(newUser)).unwrap();
-        console.log(result);
-        navigate("/");
-      } catch (err: unknown) {
-        console.error("Failed to insert user:", err);
-      }
+      const result = await authApi.upsertProfile({
+        firstName: data.first_name,
+        lastName: data.last_name,
+        displayName: data.display_name,
+        phone: data.phone,
+        profilePicBase64,
+        profilePicName: profilePic?.name,
+        profilePicMimeType: profilePic?.type,
+      });
+
+      dispatch(setReduxUser(result.profile));
+      navigate("/");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to save profile."
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="h-screen w-screen bg-background flex items-center justify-center">
-      <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-8">
-        <div className="text-center mb-8">
-          <h2 className="text-xl font-bold text-gray-900 mb-2">
-            Please fill in your information
-          </h2>
+    <div className="min-h-screen w-screen bg-[#F5F1E8] text-[#000000] flex items-center justify-center p-6">
+      <SwissCard
+        variant="overlay"
+        backgroundColor="#FFFFFF"
+        className="w-full max-w-md p-8 space-y-6"
+      >
+        <div className="border-b border-[#E5E7EB] pb-4">
+          <p className="eyebrow !text-xs mb-1">Onboarding</p>
+          <h1 className="text-2xl font-light text-[#000000]">
+            Complete Your Profile
+          </h1>
         </div>
 
-        <div className="space-y-6">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="relative">
-              {previewURL ? (
-                <div className="relative">
-                  <img
-                    src={previewURL}
-                    alt="Profile preview"
-                    className="w-24 h-24 rounded-full object-cover border-4 border-blue-100"
-                  />
-                  <div
-                    onClick={removeImage}
-                    className="absolute flex items-center justify-center top-2 right-0 bg-white/50 text-black !rounded-full hover:bg-gray-200 hover:text-red-400 transition-colors !w-5 !h-5 text-xs"
-                  >
-                    <span className=" text-xs font-medium">X</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center border-2 border-dashed border-gray-300">
-                  <User size={32} className="text-gray-400" />
-                </div>
-              )}
-            </div>
-
-            <label className="cursor-pointer">
-              <Input
-                type="file"
-                onChange={handleProfilePicUpload}
-                accept="image/*"
-                ref={fileInputRef}
-                className="hidden"
-              />
-              <Button
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center space-x-2 bg-blue-50 text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-100 transition-colors"
-              >
-                <Upload size={16} />
-                <span className="text-sm font-medium">Upload Profile Pic</span>
-              </Button>
-            </label>
-          </div>
-
-          <FormProvider {...form}>
-            <form className="submit-form p-5 h-full sm:max-h-[400px] w-full gap-2 flex flex-col ">
-              <FormField
-                control={form.control}
-                name="first_name"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel>First Name *</FormLabel>
-                    <FormControl>
-                      <Input
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                        placeholder="Enter your first name"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="last_name"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel>Last Name *</FormLabel>
-                    <FormControl>
-                      <Input
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                        placeholder="Enter your last name"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="display_name"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel>Display Name *</FormLabel>
-                    <FormControl>
-                      <Input
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                        placeholder="How others will see you"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormLabel>Phone</FormLabel>
-                    <FormControl>
-                      <Input
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                        placeholder="+1 (555) 123-4567"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </form>
-          </FormProvider>
-
-          <Button
-            type="submit"
-            onClick={form.handleSubmit(onSubmit)}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all font-medium"
+        {errorMsg && (
+          <div
+            role="alert"
+            className="w-full border border-[#000000] border-t-2 bg-[#F5F1E8] text-[#000000] px-3.5 py-2.5 text-xs"
           >
-            Save Details
-          </Button>
+            {errorMsg}
+          </div>
+        )}
+
+        <div className="flex items-center gap-4">
+          {previewURL ? (
+            <img
+              src={previewURL}
+              alt="Profile preview"
+              className="w-16 h-16 object-cover border border-[#000000]"
+            />
+          ) : (
+            <div className="w-16 h-16 bg-[#F5F1E8] border border-[#000000] flex items-center justify-center">
+              <UserIcon size={24} className="text-[#4B5563]" />
+            </div>
+          )}
+
+          <div>
+            <input
+              type="file"
+              onChange={handleProfilePicUpload}
+              accept="image/*"
+              ref={fileInputRef}
+              className="hidden"
+            />
+            <SwissButton
+              variant="outline"
+              size="sm"
+              onPress={() => fileInputRef.current?.click()}
+            >
+              <Upload size={14} />
+              <span>Upload Photo</span>
+            </SwissButton>
+          </div>
         </div>
-      </div>
+
+        <FormProvider {...form}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="flex flex-col gap-4 w-full"
+          >
+            <FormField
+              control={form.control}
+              name="first_name"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel className="eyebrow !text-xs">
+                    First Name *
+                  </FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter your first name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="last_name"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel className="eyebrow !text-xs">
+                    Last Name *
+                  </FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter your last name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="display_name"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel className="eyebrow !text-xs">
+                    Display Name *
+                  </FormLabel>
+                  <FormControl>
+                    <Input placeholder="How others will see you" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel className="eyebrow !text-xs">Phone</FormLabel>
+                  <FormControl>
+                    <Input placeholder="+1 (555) 123-4567" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <SwissButton
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={submitting}
+              className="w-full mt-2"
+              label={submitting ? "Saving..." : "Save Profile"}
+            />
+          </form>
+        </FormProvider>
+      </SwissCard>
     </div>
   );
 };

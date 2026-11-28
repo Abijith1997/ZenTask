@@ -3,7 +3,7 @@ import { IconX } from "@tabler/icons-react";
 import { FloatingContainerProps } from "@/Interface/Types";
 import { AddTask } from "./AddNew/Task/AddTask";
 import { AddNote } from "./AddNew/Note/AddNote";
-import { getNoteColorToken, NeuButton, NeuCard } from "@shared";
+import { getNoteColorToken, SwissButton, SwissCard } from "@shared";
 
 export const FloatingContainer = ({
   clicked,
@@ -13,7 +13,6 @@ export const FloatingContainer = ({
   note,
   selectedTask,
 }: FloatingContainerProps) => {
-  const floatref = useRef<HTMLDivElement | null>(null);
   const dateRef = useRef<HTMLDivElement | null>(null);
   const ddmRef = useRef<HTMLDivElement | null>(null);
   const [selectingDate, setSelectingDate] = useState(false);
@@ -23,9 +22,19 @@ export const FloatingContainer = ({
     setColor(note?.color || "default");
   }, [note?.color, clicked]);
 
+  const handleClose = () => {
+    if (setSelectedTask) {
+      setSelectedTask(undefined);
+    }
+    setClicked(false);
+  };
+
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && clicked) {
+        if (setSelectedTask) {
+          setSelectedTask(undefined);
+        }
         setClicked(false);
       }
     };
@@ -34,34 +43,7 @@ export const FloatingContainer = ({
     return () => {
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [clicked, setClicked]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        (dateRef?.current && dateRef.current.contains(event.target as Node)) ||
-        (ddmRef?.current && ddmRef.current.contains(event.target as Node))
-      ) {
-        return;
-      }
-      if (
-        clicked &&
-        floatref.current &&
-        !floatref.current.contains(event.target as Node)
-      ) {
-        setClicked(false);
-      }
-    };
-
-    const timer = setTimeout(() => {
-      document.addEventListener("click", handleClickOutside);
-    }, 300);
-
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("click", handleClickOutside);
-    };
-  }, [clicked, setClicked, selectingDate]);
+  }, [clicked, setClicked, setSelectedTask]);
 
   const notePalette = getNoteColorToken(
     selectedItem === "newNote" ? color : "default"
@@ -70,27 +52,32 @@ export const FloatingContainer = ({
   return (
     <>
       {clicked && (
-        <div className="complete-floating w-screen h-screen flex items-center justify-center bg-slate-900/35 backdrop-blur-[3px] fixed top-0 left-0 z-200 p-4">
-          <div ref={floatref} className="w-full max-w-[520px]">
-            <NeuCard
-              variant="raised"
+        <div
+          role="dialog"
+          aria-modal="true"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              handleClose();
+            }
+          }}
+          className="complete-floating w-screen h-screen flex items-center justify-center bg-black/50 fixed top-0 left-0 z-200 p-4"
+        >
+          <div className="w-full max-w-[520px]">
+            <SwissCard
+              variant="overlay"
               backgroundColor={notePalette.bg}
-              className="p-6 relative flex flex-col w-full"
+              topRuleColor={notePalette.topRule}
+              className="p-6 sm:p-8 relative flex flex-col w-full"
             >
-              <div className="absolute top-4 right-4 z-10">
-                <NeuButton
-                  variant="neu"
-                  size="sm"
-                  className="!p-2"
-                  onPress={() => {
-                    if (setSelectedTask) {
-                      setSelectedTask(undefined);
-                    }
-                    setClicked(false);
-                  }}
+              <div className="absolute top-5 right-5 z-20">
+                <SwissButton
+                  variant="outline"
+                  size="icon"
+                  ariaLabel="Close popup"
+                  onPress={handleClose}
                 >
-                  <IconX size={16} className="text-[#0F172A]" />
-                </NeuButton>
+                  <IconX size={18} stroke={2} />
+                </SwissButton>
               </div>
 
               {selectedItem === "newTask" ? (
@@ -111,7 +98,7 @@ export const FloatingContainer = ({
                   setColor={setColor}
                 />
               ) : null}
-            </NeuCard>
+            </SwissCard>
           </div>
         </div>
       )}

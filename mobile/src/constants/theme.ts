@@ -1,21 +1,21 @@
 import '@/global.css';
 import { Platform } from 'react-native';
-import { neumorphicDark, neumorphicLight } from '@shared';
+import { swissPalette } from '@shared';
 
 export const Colors = {
   light: {
-    text: neumorphicLight.textPrimary,
-    background: neumorphicLight.bg,
-    backgroundElement: neumorphicLight.surface,
-    backgroundSelected: neumorphicLight.surfaceSubtle,
-    textSecondary: neumorphicLight.textSecondary,
+    text: swissPalette.black,
+    background: swissPalette.white,
+    backgroundElement: swissPalette.paper,
+    backgroundSelected: swissPalette.rule,
+    textSecondary: swissPalette.textSecondary,
   },
   dark: {
-    text: neumorphicDark.textPrimary,
-    background: neumorphicDark.bg,
-    backgroundElement: neumorphicDark.surface,
-    backgroundSelected: neumorphicDark.surfaceSubtle,
-    textSecondary: neumorphicDark.textSecondary,
+    text: swissPalette.white,
+    background: swissPalette.black,
+    backgroundElement: '#1F2937',
+    backgroundSelected: '#374151',
+    textSecondary: '#D1D5DB',
   },
 } as const;
 
@@ -23,22 +23,22 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    sans: 'system-ui',
+    sans: 'Helvetica Neue',
     serif: 'ui-serif',
-    rounded: 'ui-rounded',
+    rounded: 'Helvetica Neue',
     mono: 'ui-monospace',
   },
   default: {
-    sans: 'normal',
+    sans: 'sans-serif',
     serif: 'serif',
-    rounded: 'normal',
+    rounded: 'sans-serif',
     mono: 'monospace',
   },
   web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
+    sans: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+    serif: 'Georgia, serif',
+    rounded: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+    mono: 'ui-monospace, monospace',
   },
 });
 

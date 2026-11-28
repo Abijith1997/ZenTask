@@ -58,42 +58,39 @@ export const DateTimePicker = ({
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           variant="outline"
           className={cn(
-            "w-full justify-start text-left font-normal",
-            date && "text-[var(--text-color)]",
-            !date && "text-primary"
+            "w-full justify-start text-left font-normal bg-[#FFFFFF] text-[#000000] hover:bg-[#F5F1E8] hover:text-[#000000]"
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" color="black" />
-          {date ? (
-            format(date, "MM/dd/yyyy hh:mm aa")
-          ) : (
-            <span className="text-[var(--text-color)]">Due</span>
-          )}
+          <CalendarIcon className="mr-2 h-4 w-4 text-current" />
+          {date ? format(date, "MM/dd/yyyy hh:mm aa") : <span>Due</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent
         align="center"
         side="top"
         alignOffset={2}
-        className="z-[9999] neu-raised p-2 rounded-2xl w-auto"
+        className="z-[1500] bg-[#FFFFFF] border border-[#000000] border-t-2 p-2 rounded-none shadow-none w-auto"
         ref={dateRef}
+        onClick={(e) => e.stopPropagation()}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <div className="sm:flex bg-[#EBF0F5] text-[#0F172A] rounded-xl">
+        <div className="sm:flex bg-[#FFFFFF] text-[#000000]">
           <Calendar
             mode="single"
             selected={date}
             onSelect={handleDateSelect}
             initialFocus
           />
-          <div className="flex flex-col sm:flex-row sm:h-[300px] divide-y sm:divide-y-0 sm:divide-x">
+          <div className="flex flex-col sm:flex-row sm:h-[300px] divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB]">
             <ScrollArea className="w-64 sm:w-auto ">
               <div className="flex sm:flex-col p-2">
-                {hours.reverse().map((hour) => (
+                {[...hours].reverse().map((hour) => (
                   <Button
                     key={hour}
+                    type="button"
                     size="icon"
                     variant={
                       date && date.getHours() % 12 === hour % 12
@@ -114,6 +111,7 @@ export const DateTimePicker = ({
                 {Array.from({ length: 12 }, (_, i) => i * 5).map((minute) => (
                   <Button
                     key={minute}
+                    type="button"
                     size="icon"
                     variant={
                       date && date.getMinutes() === minute ? "default" : "ghost"
@@ -134,6 +132,7 @@ export const DateTimePicker = ({
                 {["AM", "PM"].map((ampm) => (
                   <Button
                     key={ampm}
+                    type="button"
                     size="icon"
                     variant={
                       date &&

@@ -2,20 +2,20 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import {
   getPriorityToken,
-  neumorphicLight,
+  swissPalette,
   tagTokens,
-} from "../theme/neumorphic";
-import type { NeuBadgeProps } from "./types";
+} from "../theme/swiss";
+import type { SwissBadgeProps } from "./types";
 
-export const NeuBadge: React.FC<NeuBadgeProps> = ({
+export const SwissBadge: React.FC<SwissBadgeProps> = ({
   label,
   priority,
   tag,
-  tone = "neutral",
+  tone = "default",
 }) => {
-  let bg = neumorphicLight.surfaceSubtle;
-  let text = neumorphicLight.textSecondary;
-  let border = neumorphicLight.borderSubtle;
+  let bg = swissPalette.white;
+  let text = swissPalette.textSecondary;
+  let border = swissPalette.rule;
   let display = label ?? "";
 
   if (tag && tagTokens[tag]) {
@@ -26,22 +26,18 @@ export const NeuBadge: React.FC<NeuBadgeProps> = ({
     display = label ?? token.label;
   } else if (priority) {
     const token = getPriorityToken(priority);
-    bg = token.softBg;
+    bg = token.bg;
     text = token.text;
     border = token.border;
     display = label ?? token.label;
-  } else if (tone === "primary") {
-    bg = neumorphicLight.primarySoft;
-    text = neumorphicLight.primarySoftText;
-    border = "#5EEAD4";
-  } else if (tone === "ai") {
-    bg = neumorphicLight.aiSoft;
-    text = neumorphicLight.aiSoftText;
-    border = "#A5B4FC";
-  } else if (tone === "danger") {
-    bg = neumorphicLight.dangerSoft;
-    text = neumorphicLight.dangerText;
-    border = "#FCA5A5";
+  } else if (tone === "solid") {
+    bg = swissPalette.black;
+    text = swissPalette.white;
+    border = swissPalette.black;
+  } else if (tone === "paper") {
+    bg = swissPalette.paper;
+    text = swissPalette.black;
+    border = swissPalette.tan;
   }
 
   return (
@@ -53,14 +49,16 @@ export const NeuBadge: React.FC<NeuBadgeProps> = ({
 
 const styles = StyleSheet.create({
   badge: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: 0,
     borderWidth: 1,
     alignSelf: "flex-start",
   },
   text: {
-    fontSize: 11,
-    fontWeight: "700",
+    fontSize: 10,
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+    fontWeight: "500",
   },
 });

@@ -22,6 +22,7 @@ export class SupabaseService implements OnModuleInit {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
+        detectSessionInUrl: false,
       },
     });
 
@@ -29,6 +30,7 @@ export class SupabaseService implements OnModuleInit {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
+        detectSessionInUrl: false,
       },
     });
   }
@@ -50,6 +52,21 @@ export class SupabaseService implements OnModuleInit {
   }
 
   /**
+   * Creates an isolated stateless client for per-request auth operations
+   * (signInWithPassword, signUp, refreshSession, signInWithOAuth)
+   * so user sessions never leak across concurrent requests.
+   */
+  createAuthClient(): SupabaseClient {
+    return createClient(this.supabaseUrl, this.supabaseAnonKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false,
+      },
+    });
+  }
+
+  /**
    * Public/RLS-aware client, optionally scoped to a user's Bearer JWT.
    */
   getClient(accessToken?: string): SupabaseClient {
@@ -61,6 +78,7 @@ export class SupabaseService implements OnModuleInit {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
+        detectSessionInUrl: false,
       },
       global: {
         headers: {

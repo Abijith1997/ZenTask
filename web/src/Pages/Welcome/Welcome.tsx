@@ -10,7 +10,7 @@ import {
   IconWand,
 } from "@tabler/icons-react";
 import { LogoSVG, GeminiSVG } from "@/SVG/SVGs";
-import { NeuBadge, NeuButton, NeuCard, neumorphicLight } from "@shared";
+import { SwissBadge, SwissButton, SwissCard } from "@shared";
 
 interface WelcomeProps {
   onComplete: () => void;
@@ -18,15 +18,15 @@ interface WelcomeProps {
 
 const SAMPLE_STEPS = [
   {
-    step: "1. Draft core release checklist & freeze scope (25 min)",
+    step: "01 — Draft core release checklist & freeze scope (25 min)",
     tag: "Quick win",
   },
   {
-    step: "2. Run staging smoke test on priority user flows (40 min)",
+    step: "02 — Run staging smoke test on priority user flows (40 min)",
     tag: "Core focus",
   },
   {
-    step: "3. Send 3-bullet status update to stakeholders (10 min)",
+    step: "03 — Send 3-bullet status update to stakeholders (10 min)",
     tag: "Wrap up",
   },
 ];
@@ -46,229 +46,214 @@ export const Welcome = ({ onComplete }: WelcomeProps) => {
   };
 
   return (
-    <div
-      className="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden"
-      style={{
-        backgroundColor: neumorphicLight.bg,
-        color: neumorphicLight.textPrimary,
-      }}
-    >
+    <div className="min-h-screen w-screen flex flex-col justify-between bg-[#FFFFFF] text-[#000000] overflow-x-hidden">
       {/* Top Header */}
-      <header className="w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <NeuCard variant="sm" className="w-11 h-11 p-2.5 flex items-center justify-center">
-            <LogoSVG fillColor={neumorphicLight.primary} />
-          </NeuCard>
-          <div>
-            <span className="text-xl font-extrabold tracking-tight text-[#0F172A]">
-              ZenTask
-            </span>
-            <p className="text-[11px] font-medium text-[#475569]">
-              Calm Focus · AI Clarity
+      <header className="w-full border-b border-[#E5E7EB]">
+        <div className="max-w-6xl mx-auto px-6 sm:px-8 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 flex items-center justify-center" aria-hidden="true">
+              <LogoSVG fillColor="#000000" />
+            </div>
+            <div>
+              <span className="text-lg font-medium tracking-tight text-[#000000]">
+                ZenTask
+              </span>
+              <span className="hidden sm:inline-block ml-3 text-xs uppercase tracking-[0.1em] text-[#4B5563]">
+                Task Analysis &amp; Clarity
+              </span>
+            </div>
+          </div>
+
+          <SwissButton
+            variant="outline"
+            size="sm"
+            onPress={handleSignIn}
+            ariaLabel="Sign in (optional)"
+          >
+            <IconLogin size={14} />
+            <span>Sign In (Optional)</span>
+          </SwissButton>
+        </div>
+      </header>
+
+      {/* Main Swiss 12-Column Grid Hero */}
+      <main className="w-full flex-1 flex items-center">
+        <section className="max-w-6xl w-full mx-auto px-6 sm:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          {/* Left Column (7 cols) */}
+          <div className="lg:col-span-7 flex flex-col items-start gap-6">
+            <p className="eyebrow flex items-center gap-2">
+              <IconSparkles size={14} className="text-[#000000]" aria-hidden="true" />
+              <span>AI-Powered Task Analysis &amp; Simplification</span>
+            </p>
+
+            <h1 className="text-4xl sm:text-6xl font-light tracking-[-0.01em] leading-[1.08] text-[#000000]">
+              Turn overwhelming tasks into calm, simple steps.
+            </h1>
+
+            <p className="text-base text-[#4B5563] max-w-xl leading-relaxed">
+              ZenTask pairs an objective, distraction-free workspace with
+              on-demand AI analysis. Capture everything on your plate, then ask
+              AI anytime to prioritize deadlines, untangle complexity, and break
+              goals into clear next actions.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 pt-2 w-full sm:w-auto">
+              <SwissButton
+                variant="primary"
+                size="lg"
+                onPress={handleGetStarted}
+                className="w-full sm:w-auto"
+              >
+                <span>Enter Workspace</span>
+                <IconArrowRight size={16} />
+              </SwissButton>
+
+              <SwissButton
+                variant="outline"
+                size="lg"
+                onPress={handleSignIn}
+                className="w-full sm:w-auto"
+              >
+                <span>Sign In to Sync</span>
+              </SwissButton>
+            </div>
+
+            <p className="text-xs text-[#4B5563]">
+              No login required — tasks and notes save locally until you choose
+              to connect an account.
+            </p>
+          </div>
+
+          {/* Right Column (5 cols): Interactive AI Preview on Swiss Paper Band */}
+          <div className="lg:col-span-5 w-full">
+            <SwissCard variant="band" className="p-6 sm:p-7">
+              <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#E5E7EB]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-5 h-5 flex items-center justify-center" aria-hidden="true">
+                    <GeminiSVG />
+                  </div>
+                  <span className="eyebrow !text-xs">
+                    Live Preview — Simplify on Request
+                  </span>
+                </div>
+                <SwissButton
+                  variant="outline"
+                  size="sm"
+                  active={!simplified}
+                  onPress={() => setSimplified((prev) => !prev)}
+                  ariaLabel={simplified ? "Reset preview" : "Simplify sample task"}
+                >
+                  <IconWand size={13} />
+                  <span>{simplified ? "Reset" : "Simplify"}</span>
+                </SwissButton>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SwissBadge priority="High" />
+                  <SwissBadge tag="work" />
+                </div>
+
+                <h2 className="text-xl font-normal text-[#000000]">
+                  Prepare Q4 product launch &amp; client rollout
+                </h2>
+
+                <div className="flex items-center gap-1.5 text-xs uppercase tracking-[0.08em] text-[#4B5563]">
+                  <IconClock size={14} aria-hidden="true" />
+                  <span>Due today — 17:00</span>
+                </div>
+
+                {simplified ? (
+                  <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
+                    <p className="eyebrow !text-xs !text-[#000000]">
+                      AI Action Plan · 75 Minutes Total
+                    </p>
+                    {SAMPLE_STEPS.map((item) => (
+                      <div
+                        key={item.step}
+                        className="bg-[#FFFFFF] border-t border-[#000000] p-3.5 flex items-start gap-3"
+                      >
+                        <span
+                          className="mt-0.5 w-4 h-4 bg-[#000000] text-[#FFFFFF] flex items-center justify-center shrink-0"
+                          aria-hidden="true"
+                        >
+                          <IconCheck size={11} />
+                        </span>
+                        <div className="flex-1">
+                          <p className="text-xs text-[#000000] font-normal leading-snug">
+                            {item.step}
+                          </p>
+                          <span className="text-[11px] uppercase tracking-[0.08em] text-[#4B5563]">
+                            {item.tag}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="pt-4 border-t border-[#E5E7EB] flex items-center justify-between gap-2">
+                    <span className="text-xs text-[#4B5563]">
+                      Need an objective starting point?
+                    </span>
+                    <SwissButton
+                      variant="primary"
+                      size="sm"
+                      onPress={() => setSimplified(true)}
+                    >
+                      <IconSparkles size={13} />
+                      <span>Analyze &amp; Simplify</span>
+                    </SwissButton>
+                  </div>
+                )}
+              </div>
+            </SwissCard>
+          </div>
+        </section>
+      </main>
+
+      {/* Bottom Swiss Paper Band Feature Strip */}
+      <section className="band w-full border-t border-[#E5E7EB]">
+        <div className="max-w-6xl mx-auto px-6 sm:px-8 py-10 grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <div className="card">
+            <div className="flex items-center gap-2 mb-2 text-[#000000]">
+              <IconWand size={16} aria-hidden="true" />
+              <h3 className="text-xs uppercase tracking-[0.1em] font-medium text-[#000000]">
+                01 / Simplify on Request
+              </h3>
+            </div>
+            <p className="text-sm text-[#4B5563] leading-relaxed">
+              Select the AI action on any task or query the workspace bar to
+              break priorities into concise steps.
+            </p>
+          </div>
+
+          <div className="card">
+            <div className="flex items-center gap-2 mb-2 text-[#000000]">
+              <IconClock size={16} aria-hidden="true" />
+              <h3 className="text-xs uppercase tracking-[0.1em] font-medium text-[#000000]">
+                02 / Objective Priority
+              </h3>
+            </div>
+            <p className="text-sm text-[#4B5563] leading-relaxed">
+              Clear typographic hierarchy, due-time indicators, and structured
+              Work, Personal, and Idea filters.
+            </p>
+          </div>
+
+          <div className="card">
+            <div className="flex items-center gap-2 mb-2 text-[#000000]">
+              <IconNotes size={16} aria-hidden="true" />
+              <h3 className="text-xs uppercase tracking-[0.1em] font-medium text-[#000000]">
+                03 / Structured Notes
+              </h3>
+            </div>
+            <p className="text-sm text-[#4B5563] leading-relaxed">
+              Capture reference notes, pin essentials, and share components
+              across web and mobile.
             </p>
           </div>
         </div>
-
-        <NeuButton variant="neu" size="sm" onPress={handleSignIn}>
-          <IconLogin size={15} />
-          <span>Sign In (Optional)</span>
-        </NeuButton>
-      </header>
-
-      {/* Main Hero */}
-      <main className="w-full max-w-6xl mx-auto px-6 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        {/* Left Column */}
-        <div className="lg:col-span-7 flex flex-col items-start gap-6 text-left">
-          <NeuBadge
-            tone="ai"
-            label="✨ AI-Powered Task Analysis & Simplification"
-          />
-
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-[#0F172A]">
-            Turn overwhelming tasks into{" "}
-            <span className="text-[#0F766E]">calm, simple steps.</span>
-          </h1>
-
-          <p className="text-sm sm:text-base text-[#334155] max-w-xl leading-relaxed font-normal">
-            ZenTask pairs a tactile, high-contrast workspace with on-demand AI
-            assistance. Capture everything on your plate, then ask AI anytime to
-            analyze deadlines, prioritize focus, and break complex goals into
-            manageable next actions.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-4 pt-1 w-full sm:w-auto">
-            <NeuButton
-              variant="primary"
-              size="lg"
-              onPress={handleGetStarted}
-              className="w-full sm:w-auto"
-            >
-              <span>Enter Workspace</span>
-              <IconArrowRight size={18} />
-            </NeuButton>
-
-            <NeuButton
-              variant="neu"
-              size="lg"
-              onPress={handleSignIn}
-              className="w-full sm:w-auto"
-            >
-              <span>Sign in to sync devices</span>
-            </NeuButton>
-          </div>
-
-          <p className="text-xs font-medium text-[#475569]">
-            No login required — tasks and notes save locally right away, with
-            optional cloud sync whenever you want it.
-          </p>
-        </div>
-
-        {/* Right Column: Interactive Tactile Neumorphic AI Preview */}
-        <div className="lg:col-span-5 w-full">
-          <NeuCard variant="raised" className="p-5 sm:p-6">
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#CBD5E1]">
-              <div className="flex items-center gap-2.5">
-                <NeuCard
-                  variant="sm"
-                  className="w-8 h-8 p-1.5 flex items-center justify-center rounded-xl"
-                >
-                  <GeminiSVG />
-                </NeuCard>
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
-                    Live AI Preview
-                  </p>
-                  <p className="text-[11px] text-[#475569]">
-                    Simplify on request
-                  </p>
-                </div>
-              </div>
-              <NeuButton
-                variant={simplified ? "neu" : "ai"}
-                size="sm"
-                active={simplified}
-                onPress={() => setSimplified((prev) => !prev)}
-              >
-                <IconWand size={14} />
-                <span>{simplified ? "Reset" : "Simplify"}</span>
-              </NeuButton>
-            </div>
-
-            {/* Sample Task inside recessed well */}
-            <NeuCard
-              variant="sm"
-              accentColor="#DC2626"
-              className="p-4 space-y-3"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <NeuBadge priority="High" />
-                <NeuBadge tag="work" />
-              </div>
-
-              <h3 className="font-bold text-base text-[#0F172A]">
-                Prepare Q4 product launch &amp; client rollout
-              </h3>
-
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#B45309]">
-                <IconClock size={14} />
-                <span>Due today at 5:00 PM</span>
-              </div>
-
-              {simplified ? (
-                <div className="pt-3 border-t border-[#CBD5E1] space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#312E81]">
-                    <IconSparkles size={14} className="text-[#4F46E5]" />
-                    <span>AI Action Plan (75 min total):</span>
-                  </div>
-                  {SAMPLE_STEPS.map((item) => (
-                    <NeuCard
-                      key={item.step}
-                      variant="inset"
-                      className="p-3 flex items-start gap-2.5 rounded-xl"
-                    >
-                      <span className="mt-0.5 w-5 h-5 rounded-md bg-[#0F766E] text-white flex items-center justify-center shrink-0">
-                        <IconCheck size={12} />
-                      </span>
-                      <div className="flex-1">
-                        <p className="text-xs font-semibold text-[#0F172A] leading-snug">
-                          {item.step}
-                        </p>
-                        <span className="text-[11px] font-semibold text-[#0F766E]">
-                          {item.tag}
-                        </span>
-                      </div>
-                    </NeuCard>
-                  ))}
-                </div>
-              ) : (
-                <div className="pt-3 border-t border-[#CBD5E1] flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#475569]">
-                    Need an actionable starting point?
-                  </span>
-                  <NeuButton
-                    variant="ai"
-                    size="sm"
-                    onPress={() => setSimplified(true)}
-                  >
-                    <IconSparkles size={13} />
-                    <span>Analyze &amp; Simplify</span>
-                  </NeuButton>
-                </div>
-              )}
-            </NeuCard>
-          </NeuCard>
-        </div>
-      </main>
-
-      {/* Feature Cards Strip */}
-      <footer className="w-full max-w-6xl mx-auto px-6 pb-8 pt-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <NeuCard variant="sm" className="p-4 flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-[#E0E7FF] text-[#312E81] shrink-0">
-              <IconWand size={18} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-[#0F172A]">
-                Simplify on Request
-              </h4>
-              <p className="text-xs text-[#334155] mt-1 leading-relaxed">
-                Tap the AI button on any task or ask the workspace bar to break
-                down priorities into simple steps.
-              </p>
-            </div>
-          </NeuCard>
-
-          <NeuCard variant="sm" className="p-4 flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-[#CCFBF1] text-[#115E59] shrink-0">
-              <IconClock size={18} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-[#0F172A]">
-                Clear Priority &amp; Urgency
-              </h4>
-              <p className="text-xs text-[#334155] mt-1 leading-relaxed">
-                High-contrast priority badges, due-time indicators, and Work,
-                Personal, and Idea filters.
-              </p>
-            </div>
-          </NeuCard>
-
-          <NeuCard variant="sm" className="p-4 flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-[#FEF3C7] text-[#78350F] shrink-0">
-              <IconNotes size={18} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-[#0F172A]">
-                Web &amp; Mobile Ready
-              </h4>
-              <p className="text-xs text-[#334155] mt-1 leading-relaxed">
-                Unified neumorphic components across web and mobile with
-                optional cloud sync.
-              </p>
-            </div>
-          </NeuCard>
-        </div>
-      </footer>
+      </section>
     </div>
   );
 };

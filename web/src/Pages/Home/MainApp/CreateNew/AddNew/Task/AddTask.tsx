@@ -1,19 +1,18 @@
 import { IconSquareRoundedPlusFilled } from "@tabler/icons-react";
 import { useState, useEffect } from "react";
 import { useForm, FormProvider } from "react-hook-form";
-import { User } from "@supabase/supabase-js";
 import { useDispatch } from "react-redux";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { taskSchema } from "./taskSchema";
 import { AppDispatch } from "@/Store";
-import { supabase } from "@/supabaseClient";
+import { getStoredUser } from "@/lib/authApi";
 import { insertTasks, updateTaskInDB } from "@/Slices/TodoSlice";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "./Functions/DateTime";
-import { AddTaskProps, Task } from "@/Interface/Types";
+import { AddTaskProps, AuthUser, Task } from "@/Interface/Types";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import { TagSelector } from "./Functions/TagSelector";
 import { PrioritySelector } from "./Functions/PrioritySelector";
@@ -28,7 +27,7 @@ export const AddTask = ({
   task,
 }: AddTaskProps) => {
   const dispatch = useDispatch<AppDispatch>();
-  const [user, setUser] = useState<User | null>(null);
+  const [user] = useState<AuthUser | null>(() => getStoredUser());
   const [selectedTime, setSelectedTime] = useState<string>("");
   const [formattedTime, setFormattedTime] = useState<string>("");
   const [tags, setTags] = useState<string[]>(
@@ -65,14 +64,6 @@ export const AddTask = ({
       created_at: task?.created_at || new Date().toISOString(),
     },
   });
-
-  useEffect(() => {
-    const getUser = async () => {
-      const { data } = await supabase.auth.getSession();
-      setUser(data.session?.user ?? null);
-    };
-    getUser();
-  }, []);
 
   const onSubmit = async (data: z.infer<typeof taskSchema>) => {
     try {
@@ -129,13 +120,16 @@ export const AddTask = ({
 
   return (
     clicked && (
-      <div className="task-inputflex flex-col items-center justify-center gap-10 w-full h-full ">
-        <h1 className="unset add-task-title capitalize w-full text-center pt-10 sm:pt-5 py-5 font-semibold mb-5 text-[var(--text-color)] !text-2xl border-b-1">
-          Add new task
-        </h1>
+      <div className="w-full flex flex-col gap-5 pt-1 text-[#000000]">
+        <div className="border-b border-[#E5E7EB] pb-3">
+          <p className="eyebrow !text-xs mb-1">Tasks</p>
+          <h2 className="text-2xl font-light text-[#000000]">
+            {task ? "Update Task" : "Add New Task"}
+          </h2>
+        </div>
         <FormProvider {...form}>
           <form
-            className="submit-form p-5 h-full sm:max-h-[400px] w-full gap-2 flex flex-col "
+            className="submit-form w-full gap-4 flex flex-col"
             onSubmit={form.handleSubmit(onSubmit)}
           >
             <FormField
@@ -145,8 +139,8 @@ export const AddTask = ({
                 <FormItem className="w-full">
                   <FormControl>
                     <Input
-                      className="task-text ml-0 text-[var(--text-color)] placeholder:text-md placeholder:text-primary"
-                      placeholder="Enter Task..."
+                      aria-label="Task title"
+                      placeholder="Enter task..."
                       {...field}
                     />
                   </FormControl>
@@ -160,17 +154,18 @@ export const AddTask = ({
                 <FormItem className="w-full">
                   <FormControl>
                     <Textarea
-                      className="task-textarea resize-none w-full h-full p-2 placeholder:text-xs text-[var(--text-color)]"
-                      placeholder="Add Description..."
+                      aria-label="Task description"
+                      className="resize-none w-full min-h-[100px]"
+                      placeholder="Add description..."
                       {...field}
                     />
                   </FormControl>
                 </FormItem>
               )}
             />
-            <div className="mt-3 py-5 sm:p-2 flex flex-col sm:gap-2 justify-start items-start relative gap-5">
+            <div className="py-2 flex flex-col justify-start items-start relative gap-4 border-t border-[#E5E7EB] pt-4">
               <div
-                className="flex gap-2 justify-between items-center w-full !relative"
+                className="flex flex-wrap gap-3 justify-between items-center w-full relative"
                 onClick={() => setSelectingDate(!selectingDate)}
               >
                 <div className="date-time">
@@ -193,18 +188,10 @@ export const AddTask = ({
                 priorityBg={priorityBg}
               />
             </div>
-            <div className="submit-container items-center justify-end gap-2 mt-2 flex">
-              <Button className="task-add-button rounded-md" type="submit">
-                <IconSquareRoundedPlusFilled
-                  className="add-icon"
-                  size={25}
-                  stroke={1.5}
-                />
-                {task ? (
-                  <p className="add-task-text">Update Task </p>
-                ) : (
-                  <p className="add-task-text">Add Task </p>
-                )}
+            <div className="submit-container items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB] flex">
+              <Button className="rounded-none" type="submit">
+                <IconSquareRoundedPlusFilled size={18} stroke={1.5} />
+                <span>{task ? "Update Task" : "Add Task"}</span>
               </Button>
             </div>
           </form>

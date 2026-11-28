@@ -5,13 +5,21 @@ const SUPABASE_URL: string =
 const SUPABASE_ANON_KEY: string =
   import.meta.env.VITE_SUPABASE_ANON_KEY || "placeholder-anon-key";
 
-if (
-  !import.meta.env.VITE_SUPABASE_URL ||
-  !import.meta.env.VITE_SUPABASE_ANON_KEY
-) {
-  console.warn(
-    "Supabase environment variables are not configured; running in local guest mode."
-  );
-}
+let activeAccessToken: string | null = null;
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+/**
+ * Temporary data/storage client while DB tables are still queried from web.
+ * All authentication is handled exclusively by the NestJS backend (/auth/*).
+ */
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+  accessToken: async () => activeAccessToken,
+});
+
+export const setSupabaseAccessToken = (token: string | null) => {
+  activeAccessToken = token;
+};

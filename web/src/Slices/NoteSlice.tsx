@@ -1,24 +1,39 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { getStoredUser, isCloudSyncEnabled } from "../lib/authApi";
+import {
+  readBrowserCacheAsync,
+  readBrowserCacheSync,
+  writeBrowserCache,
+} from "../lib/browserCache";
 import { supabase } from "../supabaseClient";
 import { Note } from "../Interface/Types";
 
-const LOCAL_NOTES_KEY = "zentask_local_notes";
+const getNoteCacheKey = (): string => {
+  const user = getStoredUser();
+  if (user?.is_anonymous && user.id) {
+    return `zentask_anon_notes_${user.id}`;
+  }
+  return "zentask_local_notes";
+};
 
 export const loadLocalNotes = (): Note[] => {
-  try {
-    const raw = localStorage.getItem(LOCAL_NOTES_KEY);
-    return raw ? (JSON.parse(raw) as Note[]) : [];
-  } catch {
-    return [];
-  }
+  const primary = readBrowserCacheSync<Note[] | null>(getNoteCacheKey(), null);
+  if (primary !== null) return primary;
+  return readBrowserCacheSync<Note[]>("zentask_local_notes", []);
+};
+
+export const loadLocalNotesFromBrowserCache = async (): Promise<Note[]> => {
+  const primary = await readBrowserCacheAsync<Note[] | null>(
+    getNoteCacheKey(),
+    null
+  );
+  if (primary !== null) return primary;
+  return readBrowserCacheAsync<Note[]>("zentask_local_notes", []);
 };
 
 const saveLocalNotes = (notes: Note[]) => {
-  try {
-    localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
-  } catch (err) {
-    console.warn("Unable to save notes locally:", err);
-  }
+  writeBrowserCache(getNoteCacheKey(), notes);
+  writeBrowserCache("zentask_local_notes", notes);
 };
 
 interface NoteState {
@@ -46,9 +61,9 @@ export const insertNoteInDB = createAsyncThunk(
       return rejectWithValue("Nothing to insert.");
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session || !note.uuid || note.uuid === "guest") {
-      return [{ ...note, uuid: note.uuid || "guest" }];
+    if (!isCloudSyncEnabled()) {
+      const anonId = getStoredUser()?.id ?? "anonymous";
+      return [{ ...note, uuid: note.uuid || anonId }];
     }
 
     const { data, error } = await supabase.from("Notes").insert(note).select();
@@ -67,12 +82,11 @@ export const updateNoteInDB = createAsyncThunk(
       return rejectWithValue("Invalid Note update data");
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
+    if (!isCloudSyncEnabled()) {
       const state = getState() as { note: NoteState };
       const existing = state.note.notes.find((n) => n.id === id);
       if (!existing) {
-        return rejectWithValue("Note not found locally.");
+        return rejectWithValue("Note not found in browser cache.");
       }
       return [{ ...existing, ...updates } as Note];
     }
@@ -97,12 +111,11 @@ export const pinNoteInDB = createAsyncThunk(
       return rejectWithValue("No note id provided.");
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
+    if (!isCloudSyncEnabled()) {
       const state = getState() as { note: NoteState };
       const existing = state.note.notes.find((n) => n.id === id);
       if (!existing) {
-        return rejectWithValue("Note not found locally.");
+        return rejectWithValue("Note not found in browser cache.");
       }
       return [{ ...existing, Pinned: pin } as Note];
     }
@@ -129,8 +142,7 @@ export const deleteNoteInDB = createAsyncThunk(
       return rejectWithValue("No note id provided.");
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
+    if (!isCloudSyncEnabled()) {
       const state = getState() as { note: NoteState };
       const existing = state.note.notes.find((n) => n.id === id);
       return existing ? [existing] : [{ id } as Note];
@@ -154,7 +166,7 @@ const noteSlice = createSlice({
   reducers: {
     addNote: (state, action: PayloadAction<Note>) => {
       state.notes.push(action.payload);
-      saveLocalNotes(state.notes);
+      if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
     },
     setNotes: (state, action: PayloadAction<Note[]>) => {
       state.notes = action.payload;
@@ -164,17 +176,17 @@ const noteSlice = createSlice({
       state.notes = state.notes.map((note) =>
         note.id === updatedNote.id ? updatedNote : note
       );
-      saveLocalNotes(state.notes);
+      if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
     },
     deleteNote: (state, action: PayloadAction<string>) => {
       state.notes = state.notes.filter((note) => note.id !== action.payload);
-      saveLocalNotes(state.notes);
+      if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
     },
     pinNote: (state, action: PayloadAction<string>) => {
       state.notes = state.notes.map((note) =>
         note.id === action.payload ? { ...note, Pinned: !note.Pinned } : note
       );
-      saveLocalNotes(state.notes);
+      if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
     },
   },
   extraReducers: (builder) => {
@@ -183,7 +195,7 @@ const noteSlice = createSlice({
         const notes = action.payload;
         if (Array.isArray(notes)) {
           state.notes = [...notes, ...state.notes];
-          saveLocalNotes(state.notes);
+          if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
         }
       })
       .addCase(insertNoteInDB.rejected, (_state, action) => {
@@ -198,7 +210,7 @@ const noteSlice = createSlice({
             );
             if (index !== -1) {
               state.notes[index] = { ...state.notes[index], ...updatedNote };
-              saveLocalNotes(state.notes);
+              if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
             }
           }
         }
@@ -213,7 +225,7 @@ const noteSlice = createSlice({
             state.notes = state.notes.filter(
               (note) => note.id !== deletedNoteId
             );
-            saveLocalNotes(state.notes);
+            if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
           }
         }
       })
@@ -229,7 +241,7 @@ const noteSlice = createSlice({
             );
             if (index !== -1) {
               state.notes[index] = updatedNote;
-              saveLocalNotes(state.notes);
+              if (!isCloudSyncEnabled()) saveLocalNotes(state.notes);
             }
           }
         }

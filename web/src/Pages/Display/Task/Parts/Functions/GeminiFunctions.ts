@@ -2,6 +2,7 @@ import DOMPurify from "dompurify";
 import { toast } from "sonner";
 import { handleGeminiSaveProps, invokeGeminiProps } from "@/Interface/Types";
 import { updateTaskInDB } from "@/Slices/TodoSlice";
+import { isCloudSyncEnabled } from "@/lib/authApi";
 import { supabase } from "@/supabaseClient";
 import { GoogleGenAI } from "@google/genai";
 import { getGeminiApiKey } from "@/lib/geminiKey";
@@ -76,8 +77,7 @@ export const handleGeminiSave = async ({
     response
   )}`;
 
-  const { data: sessionData } = await supabase.auth.getSession();
-  if (sessionData.session) {
+  if (isCloudSyncEnabled()) {
     const uuid = crypto.randomUUID();
     const fileName = `gemini-response-${uuid}.txt`;
     const blob = new Blob([response], { type: "text/plain" });

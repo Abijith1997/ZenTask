@@ -1,24 +1,39 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { getStoredUser, isCloudSyncEnabled } from "../lib/authApi";
+import {
+  readBrowserCacheAsync,
+  readBrowserCacheSync,
+  writeBrowserCache,
+} from "../lib/browserCache";
 import { supabase } from "../supabaseClient";
 import { Task } from "../Interface/Types";
 
-const LOCAL_TASKS_KEY = "zentask_local_tasks";
+const getTaskCacheKey = (): string => {
+  const user = getStoredUser();
+  if (user?.is_anonymous && user.id) {
+    return `zentask_anon_tasks_${user.id}`;
+  }
+  return "zentask_local_tasks";
+};
 
 export const loadLocalTasks = (): Task[] => {
-  try {
-    const raw = localStorage.getItem(LOCAL_TASKS_KEY);
-    return raw ? (JSON.parse(raw) as Task[]) : [];
-  } catch {
-    return [];
-  }
+  const primary = readBrowserCacheSync<Task[] | null>(getTaskCacheKey(), null);
+  if (primary !== null) return primary;
+  return readBrowserCacheSync<Task[]>("zentask_local_tasks", []);
+};
+
+export const loadLocalTasksFromBrowserCache = async (): Promise<Task[]> => {
+  const primary = await readBrowserCacheAsync<Task[] | null>(
+    getTaskCacheKey(),
+    null
+  );
+  if (primary !== null) return primary;
+  return readBrowserCacheAsync<Task[]>("zentask_local_tasks", []);
 };
 
 const saveLocalTasks = (tasks: Task[]) => {
-  try {
-    localStorage.setItem(LOCAL_TASKS_KEY, JSON.stringify(tasks));
-  } catch (err) {
-    console.warn("Unable to save tasks locally:", err);
-  }
+  writeBrowserCache(getTaskCacheKey(), tasks);
+  writeBrowserCache("zentask_local_tasks", tasks);
 };
 
 interface TodoState {
@@ -41,9 +56,9 @@ export const insertTasks = createAsyncThunk(
       return rejectWithValue("No tasks to insert.");
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session || !task.uid || task.uid === "guest") {
-      return [{ ...task, uid: task.uid || "guest" }];
+    if (!isCloudSyncEnabled()) {
+      const anonId = getStoredUser()?.id ?? "anonymous";
+      return [{ ...task, uid: task.uid || anonId }];
     }
 
     const { data, error } = await supabase.from("Todo").insert(task).select();
@@ -64,12 +79,11 @@ export const updateTaskInDB = createAsyncThunk(
       return rejectWithValue("Invalid task update data.");
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
+    if (!isCloudSyncEnabled()) {
       const state = getState() as { todo: TodoState };
       const existing = state.todo.tasks.find((t) => t.id === id);
       if (!existing) {
-        return rejectWithValue("Task not found locally.");
+        return rejectWithValue("Task not found in browser cache.");
       }
       return [{ ...existing, ...updates } as Task];
     }
@@ -97,8 +111,7 @@ export const deleteTaskInDB = createAsyncThunk(
       return rejectWithValue("No task ID provided.");
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
+    if (!isCloudSyncEnabled()) {
       const state = getState() as { todo: TodoState };
       const existing = state.todo.tasks.find((t) => t.id === id);
       return existing ? [existing] : [{ id } as Task];
@@ -123,7 +136,7 @@ const todoSlice = createSlice({
   reducers: {
     addTask: (state, action: PayloadAction<Task>) => {
       state.tasks.push(action.payload);
-      saveLocalTasks(state.tasks);
+      if (!isCloudSyncEnabled()) saveLocalTasks(state.tasks);
     },
     setTasks: (state, action: PayloadAction<Task[]>) => {
       state.tasks = action.payload;
@@ -137,12 +150,12 @@ const todoSlice = createSlice({
           task.id === updatedTask.id ? updatedTask : task
         );
       }
-      saveLocalTasks(state.tasks);
+      if (!isCloudSyncEnabled()) saveLocalTasks(state.tasks);
     },
     deleteTaskLocally: (state, action: PayloadAction<string>) => {
       const taskIdToDelete = action.payload;
       state.tasks = state.tasks.filter((task) => task.id !== taskIdToDelete);
-      saveLocalTasks(state.tasks);
+      if (!isCloudSyncEnabled()) saveLocalTasks(state.tasks);
     },
   },
   extraReducers: (builder) => {
@@ -151,7 +164,7 @@ const todoSlice = createSlice({
         const tasks = action.payload;
         if (Array.isArray(tasks)) {
           state.tasks = [...state.tasks, ...tasks];
-          saveLocalTasks(state.tasks);
+          if (!isCloudSyncEnabled()) saveLocalTasks(state.tasks);
         }
       })
       .addCase(insertTasks.rejected, (_state, action) => {
@@ -166,7 +179,7 @@ const todoSlice = createSlice({
             );
             if (index !== -1) {
               state.tasks[index] = updatedTask;
-              saveLocalTasks(state.tasks);
+              if (!isCloudSyncEnabled()) saveLocalTasks(state.tasks);
             }
           }
         }
@@ -181,7 +194,7 @@ const todoSlice = createSlice({
             state.tasks = state.tasks.filter(
               (task) => task.id !== deletedTaskId
             );
-            saveLocalTasks(state.tasks);
+            if (!isCloudSyncEnabled()) saveLocalTasks(state.tasks);
           }
         }
       })

@@ -1,4 +1,20 @@
-import { User } from "@supabase/supabase-js";
+export interface AuthUser {
+  id: string;
+  email?: string;
+  created_at?: string;
+  is_anonymous?: boolean;
+  role?: string;
+  user_metadata?: {
+    full_name?: string;
+    avatar_url?: string;
+    email?: string;
+    is_anonymous?: boolean;
+    can_sync?: boolean;
+    [key: string]: unknown;
+  };
+}
+
+type User = AuthUser;
 
 export interface Task {
   id: `${string}-${string}-${string}-${string}-${string}`;

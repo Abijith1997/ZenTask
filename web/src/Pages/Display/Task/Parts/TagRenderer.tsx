@@ -1,4 +1,4 @@
-import { NeuBadge, parseTagsArray } from "@shared";
+import { SwissBadge, parseTagsArray } from "@shared";
 
 interface Props {
   tags: unknown;
@@ -11,7 +11,7 @@ export const TagRenderer = ({ tags }: Props) => {
   return (
     <div className="flex flex-wrap gap-1.5">
       {parsed.map((tagKey) => (
-        <NeuBadge key={tagKey} tag={tagKey} />
+        <SwissBadge key={tagKey} tag={tagKey} />
       ))}
     </div>
   );

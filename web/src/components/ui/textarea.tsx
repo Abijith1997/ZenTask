@@ -7,7 +7,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "neu-inset text-foreground placeholder:text-[#475569] focus-visible:ring-2 focus-visible:ring-ring flex field-sizing-content min-h-20 w-full rounded-xl px-3.5 py-2.5 text-sm font-medium transition-shadow outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        "bg-[#FFFFFF] text-[#000000] placeholder:text-[#4B5563] border border-[#000000] flex field-sizing-content min-h-24 w-full rounded-none px-3.5 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#000000] focus-visible:outline-offset-[3px] disabled:cursor-not-allowed disabled:border-[#808080] disabled:text-[#4B5563]",
         className
       )}
       {...props}

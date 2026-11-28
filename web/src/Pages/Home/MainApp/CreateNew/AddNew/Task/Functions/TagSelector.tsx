@@ -22,12 +22,13 @@ export const TagSelector = ({ tags, setTags }: TagProps) => {
           <button
             key={key}
             type="button"
+            aria-pressed={selected}
             onClick={(e) => toggleTag(e, key)}
-            className="h-8 px-3 rounded-xl text-xs font-bold transition-all"
+            className="h-8 px-3 rounded-none text-xs uppercase tracking-[0.08em] transition-colors duration-200"
             style={{
               backgroundColor: selected ? token.activeBg : token.bg,
               color: selected ? token.activeText : token.text,
-              border: `1px solid ${selected ? token.activeBg : token.border}`,
+              border: `1px solid ${selected ? "#000000" : token.border}`,
             }}
           >
             {token.label}

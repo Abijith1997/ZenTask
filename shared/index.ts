@@ -1,7 +1,7 @@
-export * from "./theme/neumorphic";
+export * from "./theme/swiss";
 export * from "./components/types";
-export { NeuCard } from "./components/NeuCard";
-export { NeuButton } from "./components/NeuButton";
-export { NeuInput } from "./components/NeuInput";
-export { NeuBadge } from "./components/NeuBadge";
-export { NeuCheckbox } from "./components/NeuCheckbox";
+export { SwissCard } from "./components/SwissCard";
+export { SwissButton } from "./components/SwissButton";
+export { SwissInput } from "./components/SwissInput";
+export { SwissBadge } from "./components/SwissBadge";
+export { SwissCheckbox } from "./components/SwissCheckbox";

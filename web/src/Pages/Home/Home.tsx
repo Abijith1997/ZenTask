@@ -1,8 +1,15 @@
-import { loadLocalTasks, setTasks } from "@/Slices/TodoSlice";
-import { loadLocalNotes, setNotes } from "@/Slices/NoteSlice";
+import {
+  loadLocalTasksFromBrowserCache,
+  setTasks,
+} from "@/Slices/TodoSlice";
+import {
+  loadLocalNotesFromBrowserCache,
+  setNotes,
+} from "@/Slices/NoteSlice";
 import { setUser } from "@/Slices/UserSlice";
 import { supabase } from "@/supabaseClient";
-import { User } from "@supabase/supabase-js";
+import type { AuthUser } from "@/Interface/Types";
+import { authApi, getStoredAuthRecord } from "@/lib/authApi";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -11,7 +18,7 @@ import { Navbar } from "../Navbar/Navbar";
 import { MainApp } from "./MainApp/MainApp";
 import { NotePage } from "./MainApp/NotePage/NotePage";
 
-export const Home = ({ user }: { user: User | null }) => {
+export const Home = ({ user }: { user: AuthUser | null }) => {
   const [currentPage, setCurrentPage] = useState<string>("Main");
   const [filterActive, isFilterActive] = useState<boolean>(false);
   const [filterCategory, setFilterCategory] = useState<string>("all");
@@ -20,11 +27,25 @@ export const Home = ({ user }: { user: User | null }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!user) {
-      dispatch(setTasks(loadLocalTasks()));
-      dispatch(setNotes(loadLocalNotes()));
-      setLoading(false);
-      return;
+    // Anonymous users work identically to signed-in users via browser cache & cookies
+    // without cross-device cloud sync.
+    if (!user || user.is_anonymous) {
+      let active = true;
+      Promise.all([
+        loadLocalTasksFromBrowserCache(),
+        loadLocalNotesFromBrowserCache(),
+      ])
+        .then(([cachedTasks, cachedNotes]) => {
+          if (!active) return;
+          dispatch(setTasks(cachedTasks));
+          dispatch(setNotes(cachedNotes));
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
     }
 
     const getTasks = async () => {
@@ -62,23 +83,22 @@ export const Home = ({ user }: { user: User | null }) => {
     };
 
     const fetchUserData = async () => {
-      const { data, error } = await supabase
-        .from("Users")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (error) {
-        console.error("Error fetching user:", error);
+      const cached = getStoredAuthRecord();
+      if (cached?.profile) {
+        dispatch(setUser(cached.profile));
         return;
       }
 
-      if (!data) {
-        navigate("/get-details");
-        return;
+      try {
+        const res = await authApi.getMe();
+        if (!res.hasProfile || !res.profile) {
+          navigate("/get-details");
+          return;
+        }
+        dispatch(setUser(res.profile));
+      } catch (err) {
+        console.error("Error fetching user profile:", err);
       }
-
-      dispatch(setUser(data));
     };
 
     getTasks();

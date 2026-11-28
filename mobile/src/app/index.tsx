@@ -3,12 +3,12 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   getPriorityToken,
-  NeuBadge,
-  NeuButton,
-  NeuCard,
-  NeuCheckbox,
-  NeuInput,
-  neumorphicLight,
+  SwissBadge,
+  SwissButton,
+  SwissCard,
+  SwissCheckbox,
+  SwissInput,
+  swissPalette,
   type PriorityKey,
   type TagKey,
 } from "@shared";
@@ -31,9 +31,9 @@ const INITIAL_TASKS: MobileTaskItem[] = [
     tag: "work",
     completed: false,
     steps: [
-      "1. Finalize release checklist (20 min)",
-      "2. Verify staging health check (30 min)",
-      "3. Share rollout summary with team (10 min)",
+      "01 — Finalize release checklist (20 min)",
+      "02 — Verify staging health check (30 min)",
+      "03 — Share rollout summary with team (10 min)",
     ],
   },
   {
@@ -79,51 +79,56 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
+          {/* Swiss Typographic Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.brandTitle}>ZenTask</Text>
-              <Text style={styles.subtitle}>
-                Calm Focus · Shared Neumorphic UI
-              </Text>
+              <Text style={styles.eyebrow}>ZENTASK · WORKSPACE</Text>
+              <Text style={styles.brandTitle}>Today&apos;s Focus</Text>
             </View>
-            <NeuBadge
-              tone="primary"
+            <SwissBadge
+              tone="paper"
               label={`${tasks.filter((t) => !t.completed).length} Active`}
             />
           </View>
 
-          {/* Quick Add Task */}
-          <NeuCard variant="raised" style={styles.quickAddCard}>
-            <Text style={styles.sectionLabel}>Capture &amp; Simplify</Text>
+          {/* Warm Swiss Paper Band for Capture */}
+          <SwissCard variant="band" style={styles.quickAddCard}>
+            <Text style={styles.eyebrow}>CAPTURE &amp; SIMPLIFY</Text>
             <View style={styles.inputRow}>
               <View style={styles.flexInput}>
-                <NeuInput
+                <SwissInput
                   value={newTaskTitle}
                   onChangeText={setNewTaskTitle}
                   placeholder="Add a task to simplify..."
+                  ariaLabel="New task title"
                 />
               </View>
-              <NeuButton variant="primary" size="md" label="Add" onPress={addTask} />
+              <SwissButton
+                variant="primary"
+                size="md"
+                label="Add"
+                onPress={addTask}
+              />
             </View>
-          </NeuCard>
+          </SwissCard>
 
-          {/* Task List */}
+          {/* Swiss 2px Top-Rule Task List */}
           <View style={styles.listSection}>
             {tasks.map((task) => {
               const pToken = getPriorityToken(task.priority);
               const isExpanded = expandedId === task.id;
               return (
-                <NeuCard
+                <SwissCard
                   key={task.id}
-                  variant="sm"
-                  accentColor={pToken.accent}
+                  variant="rule"
+                  topRuleColor={pToken.ruleColor}
                   style={styles.taskCard}
                 >
                   <View style={styles.taskHeader}>
-                    <NeuCheckbox
+                    <SwissCheckbox
                       checked={task.completed}
                       onToggle={() => toggleTask(task.id)}
+                      label={`Mark ${task.title} complete`}
                     />
                     <View style={styles.taskBody}>
                       <Text
@@ -135,16 +140,16 @@ export default function HomeScreen() {
                         {task.title}
                       </Text>
                       <View style={styles.badgeRow}>
-                        <NeuBadge priority={task.priority} />
-                        <NeuBadge tag={task.tag} />
+                        <SwissBadge priority={task.priority} />
+                        <SwissBadge tag={task.tag} />
                       </View>
                     </View>
                     {task.steps && (
-                      <NeuButton
-                        variant={isExpanded ? "neu" : "ai"}
+                      <SwissButton
+                        variant="outline"
                         size="sm"
                         active={isExpanded}
-                        label={isExpanded ? "Hide AI" : "✨ AI"}
+                        label={isExpanded ? "Hide AI" : "Simplify"}
                         onPress={() =>
                           setExpandedId(isExpanded ? null : task.id)
                         }
@@ -153,18 +158,16 @@ export default function HomeScreen() {
                   </View>
 
                   {isExpanded && task.steps && (
-                    <NeuCard variant="inset" style={styles.stepsBox}>
-                      <Text style={styles.stepsHeading}>
-                        ✨ AI Simplified Steps
-                      </Text>
+                    <SwissCard variant="band" style={styles.stepsBox}>
+                      <Text style={styles.eyebrow}>AI ACTION PLAN</Text>
                       {task.steps.map((step) => (
                         <Text key={step} style={styles.stepItem}>
                           {step}
                         </Text>
                       ))}
-                    </NeuCard>
+                    </SwissCard>
                   )}
-                </NeuCard>
+                </SwissCard>
               );
             })}
           </View>
@@ -177,39 +180,40 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: neumorphicLight.bg,
+    backgroundColor: swissPalette.white,
   },
   safeArea: {
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
+    padding: 24,
     paddingBottom: BottomTabInset + 32,
-    gap: 18,
+    gap: 24,
   },
   header: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: swissPalette.rule,
+    paddingBottom: 16,
+  },
+  eyebrow: {
+    fontSize: 11,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: swissPalette.textSecondary,
+    marginBottom: 4,
   },
   brandTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: neumorphicLight.textPrimary,
-  },
-  subtitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: neumorphicLight.textMuted,
-    marginTop: 2,
+    fontSize: 32,
+    fontWeight: "300",
+    letterSpacing: -0.3,
+    color: swissPalette.black,
   },
   quickAddCard: {
+    paddingHorizontal: 16,
     gap: 10,
-  },
-  sectionLabel: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: neumorphicLight.textSecondary,
   },
   inputRow: {
     flexDirection: "row",
@@ -220,10 +224,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listSection: {
-    gap: 14,
+    gap: 20,
   },
   taskCard: {
-    gap: 12,
+    gap: 14,
   },
   taskHeader: {
     flexDirection: "row",
@@ -232,16 +236,16 @@ const styles = StyleSheet.create({
   },
   taskBody: {
     flex: 1,
-    gap: 6,
+    gap: 8,
   },
   taskTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: neumorphicLight.textPrimary,
+    fontSize: 16,
+    fontWeight: "400",
+    color: swissPalette.black,
   },
   taskCompleted: {
     textDecorationLine: "line-through",
-    color: neumorphicLight.textMuted,
+    color: swissPalette.textSecondary,
   },
   badgeRow: {
     flexDirection: "row",
@@ -249,17 +253,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   stepsBox: {
-    padding: 12,
-    gap: 6,
-  },
-  stepsHeading: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: neumorphicLight.aiSoftText,
+    paddingHorizontal: 14,
+    gap: 8,
   },
   stepItem: {
     fontSize: 13,
-    fontWeight: "500",
-    color: neumorphicLight.textPrimary,
+    color: swissPalette.black,
+    lineHeight: 20,
   },
 });

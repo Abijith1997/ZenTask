@@ -1,9 +1,10 @@
 import {
   IconCircleX,
-  IconPaletteFilled,
+  IconPalette,
   IconPencil,
+  IconPin,
   IconPinFilled,
-  IconTrashFilled,
+  IconTrash,
 } from "@tabler/icons-react";
 import DOMPurify from "dompurify";
 import { useState, useRef, useEffect } from "react";
@@ -15,12 +16,12 @@ import { AppDispatch } from "@/Store";
 import { DisplayNote } from "@/Interface/Types";
 import {
   getNoteColorToken,
-  NeuCard,
   NoteColorKey,
   noteColorTokens,
+  SwissCard,
 } from "@shared";
 
-const SWATCH_KEYS: NoteColorKey[] = ["default", "green", "red", "blue", "yellow"];
+const SWATCH_KEYS: NoteColorKey[] = ["default", "yellow", "red", "green", "blue"];
 
 export const DisplayNotes = ({ note, content, image }: DisplayNote) => {
   const dispatch = useDispatch<AppDispatch>();
@@ -74,34 +75,28 @@ export const DisplayNotes = ({ note, content, image }: DisplayNote) => {
 
   return (
     <>
-      <NeuCard
-        variant="sm"
+      <SwissCard
+        variant="rule"
         backgroundColor={palette.bg}
+        topRuleColor={palette.topRule}
+        ariaLabel={`Open note ${note?.Title || "Untitled Note"}`}
         onPress={() => setIsEditing(true)}
-        className="display-note mb-4 p-4 pb-11 w-full max-w-[340px] relative break-inside-avoid flex flex-col gap-2 hover:scale-[1.01]"
-        style={{
-          borderColor: palette.border,
-          color: palette.text,
-        }}
+        className="display-note mb-6 px-4 pb-12 w-full max-w-[340px] relative break-inside-avoid flex flex-col gap-2 border-b border-[#E5E7EB]"
       >
         {image && (
           <img
-            className="w-full max-h-44 object-cover rounded-xl mb-1"
+            className="w-full max-h-44 object-cover mb-2 border border-[#E5E7EB]"
             src={image}
             alt={note?.Title || "Note attachment"}
           />
         )}
 
-        <h3
-          className="font-bold text-base leading-snug break-words"
-          style={{ color: palette.text }}
-        >
+        <h3 className="font-normal text-lg leading-snug text-[#000000] break-words">
           {note?.Title || "Untitled Note"}
         </h3>
 
         <div
-          className="text-xs sm:text-sm leading-relaxed break-words"
-          style={{ color: palette.muted }}
+          className="text-sm text-[#4B5563] leading-relaxed break-words"
           dangerouslySetInnerHTML={{
             __html: DOMPurify.sanitize(content),
           }}
@@ -109,38 +104,35 @@ export const DisplayNotes = ({ note, content, image }: DisplayNote) => {
 
         {!changingColor ? (
           <div
-            className="bottom-toolbar absolute bottom-2 left-3 right-3 h-8 flex items-center justify-between"
+            className="bottom-toolbar absolute bottom-2 left-3 right-3 h-8 flex items-center justify-between pt-2 border-t border-[#E5E7EB]"
             ref={bottomToolbar}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
-              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors"
-              style={{ color: palette.text }}
+              className="p-1.5 text-[#000000] hover:bg-[#F5F1E8] transition-colors duration-200"
               onClick={(e) => {
                 e.stopPropagation();
                 setChangingColor(true);
               }}
-              aria-label="Change note color"
+              aria-label="Change note paper style"
             >
-              <IconPaletteFilled size={15} />
+              <IconPalette size={15} />
             </button>
 
             <button
               type="button"
-              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors"
-              style={{ color: note.Pinned ? "#0F766E" : palette.text }}
+              className="p-1.5 text-[#000000] hover:bg-[#F5F1E8] transition-colors duration-200"
               onClick={handlePin}
-              aria-label="Pin note"
+              aria-label={note.Pinned ? "Unpin note" : "Pin note"}
             >
-              <IconPinFilled size={15} />
+              {note.Pinned ? <IconPinFilled size={15} /> : <IconPin size={15} />}
             </button>
 
             <button
               ref={editButton}
               type="button"
-              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors"
-              style={{ color: palette.text }}
+              className="p-1.5 text-[#000000] hover:bg-[#F5F1E8] transition-colors duration-200"
               onClick={handleEdit}
               aria-label="Edit note"
             >
@@ -149,41 +141,42 @@ export const DisplayNotes = ({ note, content, image }: DisplayNote) => {
 
             <button
               type="button"
-              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors text-[#B91C1C]"
+              className="p-1.5 text-[#000000] hover:bg-[#F5F1E8] transition-colors duration-200"
               onClick={handleDelete}
               aria-label="Delete note"
             >
-              <IconTrashFilled size={15} />
+              <IconTrash size={15} />
             </button>
           </div>
         ) : (
           <div
-            className="absolute bottom-2 left-3 right-3 h-8 flex items-center justify-between bg-white/75 backdrop-blur-sm px-2 rounded-lg"
+            className="absolute bottom-2 left-3 right-3 h-8 flex items-center justify-between bg-[#FFFFFF] border border-[#000000] px-2"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
-              className="p-1 text-[#0F172A]"
+              aria-label="Close style picker"
+              className="p-1 text-[#000000]"
               onClick={(e) => {
                 e.stopPropagation();
                 setChangingColor(false);
               }}
             >
-              <IconCircleX size={16} />
+              <IconCircleX size={15} />
             </button>
             {SWATCH_KEYS.map((swatchKey) => (
               <button
                 key={swatchKey}
                 type="button"
                 onClick={(e) => selectColor(e, swatchKey)}
-                className="w-5 h-5 rounded-full border border-slate-500 transition-transform hover:scale-110"
+                className="w-4 h-4 border border-[#000000]"
                 style={{ backgroundColor: noteColorTokens[swatchKey].swatch }}
-                aria-label={`Color ${swatchKey}`}
+                aria-label={`Apply ${noteColorTokens[swatchKey].name} style`}
               />
             ))}
           </div>
         )}
-      </NeuCard>
+      </SwissCard>
 
       {isEditing && note && (
         <FloatingContainer

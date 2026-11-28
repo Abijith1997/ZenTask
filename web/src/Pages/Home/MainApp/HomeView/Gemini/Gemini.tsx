@@ -5,7 +5,7 @@ import { GeminiProps } from "@/Interface/Types";
 import { IconKey, IconSend, IconSparkles, IconX } from "@tabler/icons-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getGeminiApiKey, setGeminiApiKey } from "@/lib/geminiKey";
-import { NeuButton, NeuCard, NeuInput } from "@shared";
+import { SwissButton, SwissCard, SwissInput } from "@shared";
 
 const QUICK_PROMPTS = [
   "Simplify my tasks into quick next steps",
@@ -111,109 +111,127 @@ Use concise bullet points or numbered steps, speak calmly and naturally, use my 
   };
 
   return (
-    <div className="whole-gemini w-full px-1 sm:px-2 flex flex-col items-center justify-center gap-3 z-0">
+    <div className="whole-gemini band w-full p-5 sm:p-6 flex flex-col items-start justify-center gap-4">
+      <div className="eyebrow !text-xs flex items-center gap-2">
+        <IconSparkles size={14} className="text-[#000000]" aria-hidden="true" />
+        <span>AI Task Analysis &amp; Simplification</span>
+      </div>
+
       <form
         onSubmit={handleGemini}
         className="gemini-form w-full flex justify-center items-center gap-3"
       >
         <div className="flex-1">
-          <NeuInput
+          <SwissInput
             value={question}
             onChangeText={setQuestion}
+            ariaLabel="Ask AI to analyze or simplify your tasks"
             placeholder="Ask AI to analyze or simplify your tasks (e.g. 'Break down my top priority')..."
           />
         </div>
-        <NeuButton
+        <SwissButton
           type="submit"
-          variant="ai"
+          variant="primary"
           size="md"
           disabled={loading}
-          className="shrink-0"
+          ariaLabel="Simplify tasks with AI"
+          className="shrink-0 h-10"
         >
           {!isMobile ? (
             <>
-              <IconSparkles size={16} />
-              <span>{loading ? "Analyzing..." : "Simplify with AI"}</span>
+              <IconSparkles size={15} />
+              <span>{loading ? "Analyzing..." : "Simplify"}</span>
             </>
           ) : (
-            <IconSend size={16} />
+            <IconSend size={15} />
           )}
-        </NeuButton>
+        </SwissButton>
       </form>
 
-      {/* Tactile Neumorphic Quick-Prompt Pills */}
+      {/* Swiss Outline Quick-Prompt Controls */}
       <div className="flex flex-wrap items-center justify-start w-full gap-2">
         {QUICK_PROMPTS.map((prompt) => (
-          <NeuButton
+          <SwissButton
             key={prompt}
-            variant="neu"
+            variant="outline"
             size="sm"
             onPress={() => {
               setQuestion(prompt);
               generateGeminiResponse(prompt);
             }}
           >
-            <span className="text-[#4F46E5]">✨</span>
             <span>{prompt}</span>
-          </NeuButton>
+          </SwissButton>
         ))}
       </div>
 
       {/* Inline Gemini key prompt if not configured yet */}
       {needsKey && (
-        <NeuCard variant="inset" className="w-full p-3.5">
+        <SwissCard
+          variant="overlay"
+          backgroundColor="#FFFFFF"
+          className="w-full p-4"
+        >
           <form
             onSubmit={handleSaveKeyAndRun}
-            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
           >
-            <div className="flex items-center gap-1.5 text-xs text-[#0F172A] font-bold shrink-0">
-              <IconKey size={15} className="text-[#4F46E5]" />
-              <span>Enter Gemini API key to enable AI analysis:</span>
+            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.08em] text-[#000000] shrink-0">
+              <IconKey size={14} aria-hidden="true" />
+              <span>Gemini API Key:</span>
             </div>
             <div className="flex-1">
-              <NeuInput
+              <SwissInput
                 secureTextEntry
+                ariaLabel="Gemini API Key"
                 placeholder="AIza..."
                 value={keyInput}
                 onChangeText={setKeyInput}
               />
             </div>
             <div className="flex items-center gap-2">
-              <NeuButton type="submit" variant="ai" size="sm">
+              <SwissButton type="submit" variant="primary" size="sm">
                 Save &amp; Analyze
-              </NeuButton>
-              <NeuButton
-                variant="neu"
+              </SwissButton>
+              <SwissButton
+                variant="outline"
                 size="sm"
+                ariaLabel="Close API key prompt"
                 onPress={() => setNeedsKey(false)}
               >
                 <IconX size={14} />
-              </NeuButton>
+              </SwissButton>
             </div>
           </form>
-        </NeuCard>
+        </SwissCard>
       )}
 
       {loading ? (
-        <div className="gemini-loading w-full h-24 rounded-2xl" />
+        <div
+          role="status"
+          className="gemini-loading w-full py-4 px-4 text-xs uppercase tracking-[0.1em] text-[#4B5563]"
+        >
+          Analyzing tasks...
+        </div>
       ) : response ? (
-        <NeuCard
-          variant="inset"
-          accentColor="#4F46E5"
-          className="w-full p-4 flex items-start justify-between gap-3"
+        <SwissCard
+          variant="rule"
+          backgroundColor="#FFFFFF"
+          className="w-full p-5 flex items-start justify-between gap-4"
         >
           <div
-            className="gemini-parser text-xs sm:text-sm text-[#0F172A] leading-relaxed flex-1 space-y-1.5"
+            className="gemini-parser text-sm text-[#000000] leading-relaxed flex-1 space-y-1.5"
             dangerouslySetInnerHTML={{ __html: response }}
           />
-          <NeuButton
-            variant="neu"
+          <SwissButton
+            variant="outline"
             size="sm"
+            ariaLabel="Dismiss AI response"
             onPress={() => setResponse(undefined)}
           >
             <IconX size={14} />
-          </NeuButton>
-        </NeuCard>
+          </SwissButton>
+        </SwissCard>
       ) : null}
     </div>
   );

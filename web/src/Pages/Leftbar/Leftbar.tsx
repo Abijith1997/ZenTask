@@ -12,7 +12,7 @@ import { useState } from "react";
 import { MenuIcon } from "lucide-react";
 import { LeftBarProps } from "@/Interface/Types";
 import { LogoSVG } from "@/SVG/SVGs";
-import { NeuButton, NeuCard, neumorphicLight, tagTokens } from "@shared";
+import { SwissButton, swissPalette, tagTokens } from "@shared";
 
 export const LeftBar = ({
   setCurrentPage,
@@ -29,10 +29,10 @@ export const LeftBar = ({
   };
 
   const categories = [
-    { id: "all", name: "All Tasks", dot: neumorphicLight.primary },
-    { id: "personal", name: tagTokens.personal.label, dot: tagTokens.personal.dot },
-    { id: "work", name: tagTokens.work.label, dot: tagTokens.work.dot },
-    { id: "idea", name: tagTokens.idea.label, dot: tagTokens.idea.dot },
+    { id: "all", name: "All Tasks", rule: swissPalette.black },
+    { id: "personal", name: tagTokens.personal.label, rule: tagTokens.personal.indicator },
+    { id: "work", name: tagTokens.work.label, rule: tagTokens.work.indicator },
+    { id: "idea", name: tagTokens.idea.label, rule: tagTokens.idea.indicator },
   ];
 
   const filterTasksbyCategory = (category: string) => {
@@ -53,65 +53,66 @@ export const LeftBar = ({
   };
 
   return (
-    <div
+    <aside
+      aria-label="Primary navigation"
       className={cn(
-        "h-screen border-r border-[#CBD5E1] transition-all duration-300 flex flex-col",
-        isCollapsed ? "w-[84px]" : "w-[260px]"
+        "h-screen bg-[#FFFFFF] text-[#000000] border-r border-[#E5E7EB] transition-[width] duration-200 flex flex-col",
+        isCollapsed ? "w-[80px]" : "w-[256px]"
       )}
-      style={{
-        backgroundColor: neumorphicLight.bg,
-        color: neumorphicLight.textPrimary,
-      }}
     >
       {/* Brand Header */}
       <div
         className={cn(
-          "flex items-center p-4 border-b border-[#CBD5E1] h-[68px]",
+          "flex items-center px-4 border-b border-[#E5E7EB] h-[64px]",
           isCollapsed ? "justify-center" : "justify-between"
         )}
       >
         {!isCollapsed && (
           <div className="flex items-center gap-2.5">
-            <NeuCard variant="sm" className="w-8 h-8 p-1.5 flex items-center justify-center rounded-xl">
-              <LogoSVG fillColor={neumorphicLight.primary} />
-            </NeuCard>
-            <h2 className="font-extrabold text-lg text-[#0F172A]">ZenTask</h2>
+            <div className="w-6 h-6 flex items-center justify-center" aria-hidden="true">
+              <LogoSVG fillColor="#000000" />
+            </div>
+            <span className="text-base font-medium tracking-tight text-[#000000]">
+              ZenTask
+            </span>
           </div>
         )}
-        <NeuButton
-          variant="neu"
+        <SwissButton
+          variant="outline"
           size="icon"
+          ariaLabel={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           onPress={() => setIsCollapsed(!isCollapsed)}
         >
-          <MenuIcon className="h-4 w-4 text-[#0F172A]" />
-        </NeuButton>
+          <MenuIcon className="h-4 w-4 text-[#000000]" />
+        </SwissButton>
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 overflow-auto p-3.5 space-y-4">
+      <div className="flex-1 overflow-auto p-3.5 space-y-3">
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="tasks" className="w-full">
             <AccordionTrigger asChild>
               <div>
-                <NeuButton
-                  variant="neu"
+                <SwissButton
+                  variant="outline"
                   active={currentPage === "Main"}
+                  ariaLabel="Tasks navigation"
                   onPress={() => callHandleNavigation("Main")}
                   className="w-full flex items-center justify-center"
                 >
-                  <IconHome size={18} className="shrink-0" />
+                  <IconHome size={17} className="shrink-0" />
                   {!isCollapsed && (
                     <>
                       <span className="flex-1 text-left ml-2">Tasks</span>
-                      <IconCaretDown size={16} />
+                      <IconCaretDown size={15} />
                     </>
                   )}
-                </NeuButton>
+                </SwissButton>
               </div>
             </AccordionTrigger>
             <AccordionContent>
               {!isCollapsed && (
-                <ul className="mt-3 space-y-2 pl-2">
+                <ul className="mt-2 border-l border-[#E5E7EB] pl-3 space-y-1.5">
                   {categories.map((category) => {
                     const isSelected =
                       category.id === "all"
@@ -120,19 +121,24 @@ export const LeftBar = ({
 
                     return (
                       <li key={category.id}>
-                        <NeuButton
-                          variant="neu"
+                        <SwissButton
+                          variant="outline"
                           size="sm"
                           active={isSelected}
                           onPress={() => filterTasksbyCategory(category.id)}
-                          className="w-full justify-start px-3"
+                          className="w-full justify-start"
                         >
                           <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: category.dot }}
+                            className="w-2.5 h-0.5 shrink-0"
+                            style={{
+                              backgroundColor: isSelected
+                                ? "#FFFFFF"
+                                : category.rule,
+                            }}
+                            aria-hidden="true"
                           />
                           <span>{category.name}</span>
-                        </NeuButton>
+                        </SwissButton>
                       </li>
                     );
                   })}
@@ -142,16 +148,17 @@ export const LeftBar = ({
           </AccordionItem>
         </Accordion>
 
-        <NeuButton
-          variant="neu"
+        <SwissButton
+          variant="outline"
           active={currentPage === "Note"}
+          ariaLabel="Notes navigation"
           onPress={() => callHandleNavigation("Note")}
           className="w-full flex items-center justify-center"
         >
-          <IconNotes size={18} className="shrink-0" />
+          <IconNotes size={17} className="shrink-0" />
           {!isCollapsed && <span className="flex-1 text-left ml-2">Notes</span>}
-        </NeuButton>
+        </SwissButton>
       </div>
-    </div>
+    </aside>
   );
 };

@@ -3,36 +3,31 @@ import { useNavigate } from "react-router-dom";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { SignIn } from "./Parts/sigin";
 import { SignUp } from "./Parts/signup";
-import { NeuButton, NeuCard, neumorphicLight } from "@shared";
+import { SwissButton, SwissCard } from "@shared";
 
 export const Login = () => {
   const [isSignUpActive, setIsSignUpActive] = useState(false);
   const navigate = useNavigate();
 
   return (
-    <div
-      className="min-h-screen w-screen flex flex-col justify-center items-center relative p-6"
-      style={{
-        backgroundColor: neumorphicLight.bg,
-        color: neumorphicLight.textPrimary,
-      }}
-    >
+    <div className="min-h-screen w-screen flex flex-col justify-center items-center relative p-6 bg-[#F5F1E8] text-[#000000]">
       <div className="fixed top-6 left-6 z-50">
-        <NeuButton
-          variant="neu"
+        <SwissButton
+          variant="outline"
           size="sm"
           onPress={() => {
             localStorage.setItem("zentask_welcome_seen", "true");
             navigate("/");
           }}
         >
-          <IconArrowLeft size={15} />
-          <span>Continue without login</span>
-        </NeuButton>
+          <IconArrowLeft size={14} />
+          <span>Continue Without Login</span>
+        </SwissButton>
       </div>
 
-      <NeuCard
-        variant="raised"
+      <SwissCard
+        variant="overlay"
+        backgroundColor="#FFFFFF"
         className="w-full max-w-md p-8 sm:p-10 relative"
       >
         {isSignUpActive ? (
@@ -46,7 +41,7 @@ export const Login = () => {
             setIsSignUpActive={setIsSignUpActive}
           />
         )}
-      </NeuCard>
+      </SwissCard>
     </div>
   );
 };

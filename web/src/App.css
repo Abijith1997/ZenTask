@@ -2,8 +2,8 @@
 .gemini-parser h2,
 .gemini-parser h3 {
   font-size: 0.95rem !important;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 500;
+  color: var(--swiss-black);
 }
 
 .gemini-parser div,
@@ -11,12 +11,12 @@
 .gemini-parser ol {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  color: #1e293b;
+  gap: 0.4rem;
+  color: var(--swiss-text);
 }
 
 .caret-down-icon {
-  transition: transform 0.25s ease-in-out;
+  transition: transform 200ms ease;
 }
 
 .caret-down-icon.open {
@@ -28,23 +28,8 @@
 }
 
 .gemini-loading {
-  background: linear-gradient(
-    90deg,
-    #dfe6ee 0%,
-    #cbd5e1 50%,
-    #dfe6ee 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s infinite linear;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
+  background-color: var(--swiss-paper);
+  border-top: 2px solid var(--swiss-black);
 }
 
 *::before,
