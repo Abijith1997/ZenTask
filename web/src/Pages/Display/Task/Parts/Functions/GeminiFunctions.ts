@@ -1,69 +1,67 @@
+import DOMPurify from "dompurify";
+import { toast } from "sonner";
 import { handleGeminiSaveProps, invokeGeminiProps } from "@/Interface/Types";
 import { updateTaskInDB } from "@/Slices/TodoSlice";
 import { supabase } from "@/supabaseClient";
 import { GoogleGenAI } from "@google/genai";
+import { getGeminiApiKey } from "@/lib/geminiKey";
 
 export const invokeGemini = async ({
   setGenerateNew,
   setResponse,
-  response,
   setLoading,
   e,
   task,
 }: invokeGeminiProps) => {
-  const VITE_GEMINI_API_KEY: string = import.meta.env.VITE_GEMINI_API_KEY!;
-  const ai = new GoogleGenAI({
-    apiKey: VITE_GEMINI_API_KEY,
-  });
+  e.preventDefault();
+  e.stopPropagation();
+
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    toast.info(
+      "Add your Gemini API key in Settings & AI (top-right menu) to simplify tasks with AI."
+    );
+    return;
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
 
   setGenerateNew(true);
-  e.preventDefault();
   setLoading(true);
   const timeNow = new Date();
   const timeOffset = timeNow.getTimezoneOffset();
-  const generalPrompt = `The current time is ${timeNow.toString()} (with timezone offset ${timeOffset} minutes from UTC). 
+  const generalPrompt = `The current time is ${timeNow.toString()} (with timezone offset ${timeOffset} minutes from UTC).
 My task is titled "${task.Title}"${
-    task.description ? `, with the description: ${task.description}` : ""
-  }${task.Due ? `, and it is due at ${task.Due}` : ""}. 
-Provide an approach to finish the task in the given time I have.
-Respond with an HTML snippet inside a <div> (do not include <html>, <head>, <style> <script>, or <body> tags). 
-Use relevant classes and nested tags for structure and styling, but don't provide styling. 
-Speak casually and naturally as if you're talking to a person. 
-When referencing time, convert it to my **local timezone**, and phrase it in a human-friendly way (e.g., "tomorrow at 4 PM"). 
-**Do not** mention UTC, GMT, or other timezone acronyms.`;
+    task.description ? `, with description: "${task.description}"` : ""
+  }${task.Due ? `, due at ${task.Due}` : ""}.
+Break this task down and simplify it into 3-5 clear, calm, actionable steps I can follow in the time available.
+Respond ONLY with clean HTML inside a <div> (do not include <html>, <head>, <style>, <script>, or <body> tags).
+Speak naturally, convert times to my local timezone, and never mention UTC or GMT.`;
+
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
+    const result = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
       contents: [
         {
           role: "user",
-          parts: [
-            {
-              text: generalPrompt,
-            },
-          ],
+          parts: [{ text: generalPrompt }],
         },
       ],
     });
-    let cleanedResponse = "";
-    if (response.text) {
-      cleanedResponse = response.text
-        .replace(/<!DOCTYPE html>.*<body>/s, "") // Remove everything before <body>
-        .replace(/<\/body>.*<\/html>/s, "") // Remove everything after </body>
-        .replace(/```html/s, "") // Remove ```html
-        .replace(/```/s, "") // Remove ```
-        .replace(/<script>.*<\/script>/s, "") // Remove any <script> tags
-        .replace(/"/g, "'") // Replace all double quotes with single quotes
-        .replace(/\n/g, "") // Remove all newline characters
-        .replace(/<body>/g, "") // Remove <body> tag
-        .replace(/<\/body>/g, ""); // Remove </body> tag
+    if (result.text) {
+      const cleaned = result.text
+        .replace(/<!DOCTYPE html>.*<body>/s, "")
+        .replace(/<\/body>.*<\/html>/s, "")
+        .replace(/```html/g, "")
+        .replace(/```/g, "")
+        .trim();
+      setResponse(DOMPurify.sanitize(cleaned));
     }
-    setResponse(cleanedResponse);
   } catch (error) {
     console.error("Gemini error:", error);
+    toast.error("Failed to simplify task with Gemini. Check your API key.");
   } finally {
     setLoading(false);
-    console.log("response", response);
   }
 };
 
@@ -72,36 +70,39 @@ export const handleGeminiSave = async ({
   dispatch,
   task,
 }: handleGeminiSaveProps) => {
-  console.log("In handle gemini save");
+  if (!response) return;
 
-  let geminiURL = "";
-  if (response) {
+  let geminiValue = `data:text/html;charset=utf-8,${encodeURIComponent(
+    response
+  )}`;
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (sessionData.session) {
     const uuid = crypto.randomUUID();
     const fileName = `gemini-response-${uuid}.txt`;
     const blob = new Blob([response], { type: "text/plain" });
-    const { data, error } = await supabase.storage
+    const { error } = await supabase.storage
       .from("geminiresponse")
       .upload(fileName, blob);
-    if (error) {
-      console.error("Error uploading chat:", error.message);
-    } else {
-      console.log(data);
+    if (!error) {
       const { data: url } = supabase.storage
         .from("geminiresponse")
         .getPublicUrl(fileName);
-      geminiURL = url.publicUrl;
+      geminiValue = url.publicUrl;
     }
-    try {
-      const TaskUpdate = {
+  }
+
+  try {
+    await dispatch(
+      updateTaskInDB({
         id: task.id,
         updates: {
-          Gemini_ID: geminiURL, // store the string here instead
+          Gemini_ID: geminiValue,
         },
-      };
-      const result = await dispatch(updateTaskInDB(TaskUpdate)).unwrap();
-      console.log("Note inserted:", result);
-    } catch (err) {
-      console.error("Error saving chat:", err);
-    }
+      })
+    ).unwrap();
+    toast.success("AI breakdown saved to task");
+  } catch (err) {
+    console.error("Error saving AI breakdown:", err);
   }
 };

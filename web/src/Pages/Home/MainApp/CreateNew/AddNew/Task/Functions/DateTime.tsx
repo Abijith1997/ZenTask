@@ -77,11 +77,11 @@ export const DateTimePicker = ({
         align="center"
         side="top"
         alignOffset={2}
-        className="z-[9999] bg-[var(--background)] w-auto "
+        className="z-[9999] neu-raised p-2 rounded-2xl w-auto"
         ref={dateRef}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <div className="sm:flex bg-secondary ">
+        <div className="sm:flex bg-[#EBF0F5] text-[#0F172A] rounded-xl">
           <Calendar
             mode="single"
             selected={date}

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { taskSchema } from "./taskSchema";
 import { AppDispatch } from "@/Store";
 import { supabase } from "@/supabaseClient";
-import { insertTasks } from "@/Slices/TodoSlice";
+import { insertTasks, updateTaskInDB } from "@/Slices/TodoSlice";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -68,21 +68,32 @@ export const AddTask = ({
 
   useEffect(() => {
     const getUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-
-      if (error) throw error;
-      setUser(data?.user);
-      return data.user;
+      const { data } = await supabase.auth.getSession();
+      setUser(data.session?.user ?? null);
     };
     getUser();
   }, []);
 
   const onSubmit = async (data: z.infer<typeof taskSchema>) => {
-    if (user) {
-      try {
+    try {
+      const resolvedPriority = Priority === "Priority" ? "None" : Priority;
+      if (task?.id) {
+        await dispatch(
+          updateTaskInDB({
+            id: task.id,
+            updates: {
+              Title: data.Title,
+              description: data.description || "",
+              Due: formattedTime || task.Due || null,
+              Tags: tags,
+              Priority: resolvedPriority,
+            },
+          })
+        );
+      } else {
         const newTask: Task = {
           id: crypto.randomUUID(),
-          uid: user.id,
+          uid: user?.id ?? "guest",
           Title: data.Title,
           description: data.description || "",
           completed: false,
@@ -90,12 +101,14 @@ export const AddTask = ({
           Due: formattedTime || null,
           Gemini_ID: null,
           Tags: tags,
-          Priority: Priority === "Priority" ? "None" : Priority,
+          Priority: resolvedPriority,
         };
 
-        dispatch(insertTasks(newTask));
-        setClicked(false);
-      } catch (err: unknown) {}
+        await dispatch(insertTasks(newTask));
+      }
+      setClicked(false);
+    } catch (err: unknown) {
+      console.error("Failed to save task:", err);
     }
   };
 

@@ -10,242 +10,188 @@ import { useState, useRef, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { deleteNoteFunction, pinNoteFunction } from "./NoteFunctions";
 import { FloatingContainer } from "@/Pages/Home/MainApp/CreateNew/Floating";
-import { cn } from "@/lib/utils";
 import { updateNoteInDB } from "@/Slices/NoteSlice";
 import { AppDispatch } from "@/Store";
 import { DisplayNote } from "@/Interface/Types";
+import {
+  getNoteColorToken,
+  NeuCard,
+  NoteColorKey,
+  noteColorTokens,
+} from "@shared";
+
+const SWATCH_KEYS: NoteColorKey[] = ["default", "green", "red", "blue", "yellow"];
 
 export const DisplayNotes = ({ note, content, image }: DisplayNote) => {
   const dispatch = useDispatch<AppDispatch>();
   const [changingColor, setChangingColor] = useState(false);
-  const [color, setColor] = useState<string>(note?.color ?? "bg-background");
-  const [fontColor, setFontColor] = useState("text-primary");
   const [isEditing, setIsEditing] = useState(false);
-  const [dbColor, setDBColor] = useState(note?.color ?? "background");
-  const selectedItem = "newNote";
+  const [dbColor, setDBColor] = useState<string>(note?.color || "default");
   const bottomToolbar = useRef<HTMLDivElement | null>(null);
   const editButton = useRef<HTMLButtonElement | null>(null);
-  const noteRef = useRef<HTMLDivElement | null>(null);
-  const [colorChanged, setColorChanged] = useState(false);
+
   useEffect(() => {
-    switch (note?.color) {
-      case "red":
-        setColor("bg-red-400");
-        setFontColor("text-black");
-        break;
-      case "blue":
-        setColor("bg-blue-500");
-        setFontColor("text-slate-800");
-        break;
-      case "green":
-        setColor("bg-green-700");
-        break;
-      case "yellow":
-        setColor("bg-yellow-300");
-        break;
-      default:
-        break;
-    }
+    setDBColor(note?.color || "default");
   }, [note?.color]);
+
+  const palette = getNoteColorToken(dbColor);
 
   const handleEdit = (e: React.MouseEvent) => {
     if (bottomToolbar.current?.contains(e.target as Node)) {
       if (editButton.current?.contains(e.target as Node)) {
         setIsEditing(true);
-        return;
       }
       return;
     }
     setIsEditing(true);
   };
 
-  const handleDelete = () => {
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
     deleteNoteFunction(note.id, dispatch);
   };
 
-  const handlePin = () => {
-    console.log("Pin clicked");
-    console.log(note);
+  const handlePin = (e: React.MouseEvent) => {
+    e.stopPropagation();
     pinNoteFunction(note.id, dispatch, !note.Pinned);
   };
 
-  useEffect(() => {
-    const handleMouseLeave = () => {
-      setChangingColor(false);
-    };
-
-    const noteElement = noteRef.current;
-    if (noteElement) {
-      noteElement.addEventListener("mouseleave", handleMouseLeave);
-    }
-
-    // Clean up the event when the component unmounts
-    return () => {
-      if (noteElement) {
-        noteElement.removeEventListener("mouseleave", handleMouseLeave);
-      }
-    };
-  }, []);
-
-  const handleColor = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    if (bottomToolbar) {
-      setChangingColor(!changingColor);
-    }
-  };
-
-  const updateNote = async () => {
-    if (!note) return; // safer check
-    const updates = {
-      color: dbColor,
-    };
-    try {
-      console.log("in try block");
-      const result = await dispatch(
-        updateNoteInDB({ id: note.id, updates })
-      ).unwrap();
-      console.log("Note updated successfully:", result);
-    } catch (error) {
-      console.error("Failed to update note:", error);
-    }
-  };
-
-  const changeColor = (
+  const selectColor = async (
     e: React.MouseEvent<HTMLButtonElement>,
-    color: string
+    nextColor: NoteColorKey
   ) => {
     e.stopPropagation();
-    console.log("Changing color to:", color);
-    setChangingColor(!changingColor);
-    if (color === note?.color) {
-      console.log("Color is the same, not changing");
-      return;
-    }
-    setColorChanged(true);
-    switch (color) {
-      case "red":
-        setColor("bg-red-400");
-        setFontColor("text-black");
-        setDBColor("red");
-        break;
-      case "blue":
-        setColor("bg-blue-500");
-        setFontColor("text-slate-800");
-        setDBColor("blue");
-        break;
-      case "green":
-        setColor("bg-green-700");
-        setDBColor("green");
-        break;
-      case "yellow":
-        setColor("bg-yellow-300");
-        setDBColor("yellow");
-        break;
-      default:
-        break;
+    setChangingColor(false);
+    setDBColor(nextColor);
+    try {
+      await dispatch(
+        updateNoteInDB({ id: note.id, updates: { color: nextColor } })
+      ).unwrap();
+    } catch (error) {
+      console.error("Failed to update note color:", error);
     }
   };
-
-  useEffect(() => {
-    if (colorChanged) {
-      console.log("Color changed, updating note");
-      updateNote();
-      setColorChanged(false);
-    }
-  }, [colorChanged]);
 
   return (
     <>
-      <div
-        className={cn(
-          "display-note mb-2 p-2  max-w-[180px] sm:max-w-[400px] relative pb-6 break-inside-avoid flex flex-col hover:scale-101 hover:shadow-lg sm:justify-start sm:items-start w-[300px] h-auto rounded-lg shadow-md duration-300 ease-in-out transition-shadow will-change-transform cursor-pointer",
-          color,
-          fontColor
-        )}
-        onClick={handleEdit}
-        ref={noteRef}
+      <NeuCard
+        variant="sm"
+        backgroundColor={palette.bg}
+        onPress={() => setIsEditing(true)}
+        className="display-note mb-4 p-4 pb-11 w-full max-w-[340px] relative break-inside-avoid flex flex-col gap-2 hover:scale-[1.01]"
+        style={{
+          borderColor: palette.border,
+          color: palette.text,
+        }}
       >
-        <div className="image-note-display flex justify-center items-center w-full h-full">
-          {image && <img className="w-full h-full" src={image}></img>}
-        </div>
+        {image && (
+          <img
+            className="w-full max-h-44 object-cover rounded-xl mb-1"
+            src={image}
+            alt={note?.Title || "Note attachment"}
+          />
+        )}
 
-        <h1 className="note-display-title text-center !text-lg font-bold">
-          {note?.Title}
-        </h1>
-        <p
-          className="note-display-text text-xs text-left break-words mb-4 max-w-[400px]"
+        <h3
+          className="font-bold text-base leading-snug break-words"
+          style={{ color: palette.text }}
+        >
+          {note?.Title || "Untitled Note"}
+        </h3>
+
+        <div
+          className="text-xs sm:text-sm leading-relaxed break-words"
+          style={{ color: palette.muted }}
           dangerouslySetInnerHTML={{
             __html: DOMPurify.sanitize(content),
           }}
-        ></p>
+        />
+
         {!changingColor ? (
           <div
-            className="bottom-toolbar text-primary opacity-0 absolute w-full mb-2 h-8 bottom-0 left-0 rounded-b-lg flex fill-primary items-center justify-between p-2 gap-2 transition-opacity duration-300 ease-in-out"
+            className="bottom-toolbar absolute bottom-2 left-3 right-3 h-8 flex items-center justify-between"
             ref={bottomToolbar}
+            onClick={(e) => e.stopPropagation()}
           >
             <button
-              className="manipulate-button color-note-button hover:shadow-sm !rounded-full !p-2 hover:bg-black/10 hover:scale-105 transition-all duration-300 ease-in-out"
-              onClick={handleColor}
+              type="button"
+              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors"
+              style={{ color: palette.text }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setChangingColor(true);
+              }}
+              aria-label="Change note color"
             >
-              <IconPaletteFilled size={14} className="all-unset" />
+              <IconPaletteFilled size={15} />
             </button>
 
             <button
-              className="manipulate-button pin-note-button hover:shadow-sm hover:bg-black/10 !rounded-full !p-2 hover:scale-105 transition-all duration-300 ease-in-out"
+              type="button"
+              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors"
+              style={{ color: note.Pinned ? "#0F766E" : palette.text }}
               onClick={handlePin}
+              aria-label="Pin note"
             >
-              <IconPinFilled size={14} className="all-unset" />
+              <IconPinFilled size={15} />
             </button>
+
             <button
               ref={editButton}
-              className="manipulate-button edit-note-button hover:shadow-sm hover:bg-black/10 !rounded-full !p-2 hover:scale-105 transition-all duration-300 ease-in-out"
+              type="button"
+              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors"
+              style={{ color: palette.text }}
               onClick={handleEdit}
+              aria-label="Edit note"
             >
-              <IconPencil size={14} className="all-unset" />
+              <IconPencil size={15} />
             </button>
+
             <button
-              className="manipulate-button delete-note-button hover:shadow-sm hover:bg-black/10 !rounded-full !p-2 transition-all duration-300 ease-in-out hover:scale-105"
+              type="button"
+              className="p-1.5 rounded-lg hover:bg-black/10 transition-colors text-[#B91C1C]"
               onClick={handleDelete}
+              aria-label="Delete note"
             >
-              <IconTrashFilled size={14} className="all-unset" />
+              <IconTrashFilled size={15} />
             </button>
           </div>
         ) : (
-          <div className="color-toolbar text-primary opacity-100 absolute w-full mb-2 h-8 bottom-0 left-0 rounded-b-lg flex fill-primary items-center justify-between p-2 gap-2 transition-opacity duration-300 ease-in-out">
+          <div
+            className="absolute bottom-2 left-3 right-3 h-8 flex items-center justify-between bg-white/75 backdrop-blur-sm px-2 rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
-              className="bg-secondary-300 !rounded-full !p-1 ml-1 border border-secondary"
-              onClick={() => setChangingColor(false)}
+              type="button"
+              className="p-1 text-[#0F172A]"
+              onClick={(e) => {
+                e.stopPropagation();
+                setChangingColor(false);
+              }}
             >
-              <IconCircleX />
+              <IconCircleX size={16} />
             </button>
-            <button
-              className="bg-green-300 !rounded-full !p-2 border border-secondary"
-              onClick={(e) => changeColor(e, "green")}
-            ></button>
-            <button
-              className="bg-red-300 !rounded-full !p-2 border border-secondary"
-              onClick={(e) => changeColor(e, "red")}
-            ></button>
-            <button
-              className="bg-blue-300 !rounded-full !p-2 border border-secondary"
-              onClick={(e) => changeColor(e, "blue")}
-            ></button>
-            <button
-              className="bg-yellow-300 !rounded-full !p-2 mr-1 border border-secondary"
-              onClick={(e) => changeColor(e, "yellow")}
-            ></button>
+            {SWATCH_KEYS.map((swatchKey) => (
+              <button
+                key={swatchKey}
+                type="button"
+                onClick={(e) => selectColor(e, swatchKey)}
+                className="w-5 h-5 rounded-full border border-slate-500 transition-transform hover:scale-110"
+                style={{ backgroundColor: noteColorTokens[swatchKey].swatch }}
+                aria-label={`Color ${swatchKey}`}
+              />
+            ))}
           </div>
         )}
-      </div>
+      </NeuCard>
+
       {isEditing && note && (
-        <div className="for-floating">
-          <FloatingContainer
-            clicked={isEditing}
-            setClicked={setIsEditing}
-            selectedItem={selectedItem}
-            note={note}
-          />
-        </div>
+        <FloatingContainer
+          clicked={isEditing}
+          setClicked={setIsEditing}
+          selectedItem="newNote"
+          note={note}
+        />
       )}
     </>
   );

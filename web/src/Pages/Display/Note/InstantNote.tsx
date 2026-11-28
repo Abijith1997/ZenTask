@@ -1,29 +1,30 @@
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
+import { IconPlus } from "@tabler/icons-react";
 import { FloatingContainer } from "@/Pages/Home/MainApp/CreateNew/Floating";
+import { NeuCard } from "@shared";
 
 export const InstantNote = () => {
   const [clicked, setClicked] = useState<boolean>(false);
-  const selectedItem = "newNote";
 
   return (
-    <div className="instant-note p-5 w-full flex flex-col items-center justify-center">
-      <div className="note-arrow-group w-full max-w-[400px] rounded-sm relative">
-        <Input
-          className="instant-title text-xs h-10 border-1 rounded-lg shadow-md bg-background text-black focus:outline-none focus:ring-2 focus:ring-primary transition-all duration-300 ease-in-out hover:border-2 hover:border-primary"
-          placeholder="Click to Add New Note..."
-          onClick={() => setClicked(true)}
-          readOnly
-        />
-      </div>
+    <div className="instant-note py-4 w-full flex flex-col items-center justify-center">
+      <NeuCard
+        variant="inset"
+        onPress={() => setClicked(true)}
+        className="w-full max-w-[420px] px-4 py-3 flex items-center justify-between"
+      >
+        <span className="text-xs sm:text-sm font-semibold text-[#475569]">
+          Click to capture a quick note...
+        </span>
+        <IconPlus size={16} className="text-[#0F766E]" />
+      </NeuCard>
+
       {clicked && (
-        <div className="for-floating">
-          <FloatingContainer
-            clicked={clicked}
-            setClicked={setClicked}
-            selectedItem={selectedItem}
-          />
-        </div>
+        <FloatingContainer
+          clicked={clicked}
+          setClicked={setClicked}
+          selectedItem="newNote"
+        />
       )}
     </div>
   );

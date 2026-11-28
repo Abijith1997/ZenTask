@@ -2,6 +2,25 @@ import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { supabase } from "../supabaseClient";
 import { Note } from "../Interface/Types";
 
+const LOCAL_NOTES_KEY = "zentask_local_notes";
+
+export const loadLocalNotes = (): Note[] => {
+  try {
+    const raw = localStorage.getItem(LOCAL_NOTES_KEY);
+    return raw ? (JSON.parse(raw) as Note[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveLocalNotes = (notes: Note[]) => {
+  try {
+    localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
+  } catch (err) {
+    console.warn("Unable to save notes locally:", err);
+  }
+};
+
 interface NoteState {
   notes: Note[];
 }
@@ -17,7 +36,7 @@ interface pinNote {
 }
 
 const initialState: NoteState = {
-  notes: [],
+  notes: loadLocalNotes(),
 };
 
 export const insertNoteInDB = createAsyncThunk(
@@ -26,22 +45,38 @@ export const insertNoteInDB = createAsyncThunk(
     if (!note) {
       return rejectWithValue("Nothing to insert.");
     }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session || !note.uuid || note.uuid === "guest") {
+      return [{ ...note, uuid: note.uuid || "guest" }];
+    }
+
     const { data, error } = await supabase.from("Notes").insert(note).select();
     if (error) {
       return rejectWithValue(error.message);
     }
-    console.log(data, "data");
-    return data;
+    return data as Note[];
   }
 );
 
 export const updateNoteInDB = createAsyncThunk(
   "notes/updateNoteInDB",
-  async (noteUpdate: NoteUpdate, { rejectWithValue }) => {
+  async (noteUpdate: NoteUpdate, { getState, rejectWithValue }) => {
     const { id, updates } = noteUpdate;
     if (!id || !updates) {
       return rejectWithValue("Invalid Note update data");
     }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      const state = getState() as { note: NoteState };
+      const existing = state.note.notes.find((n) => n.id === id);
+      if (!existing) {
+        return rejectWithValue("Note not found locally.");
+      }
+      return [{ ...existing, ...updates } as Note];
+    }
+
     const { data, error } = await supabase
       .from("Notes")
       .update(updates)
@@ -51,15 +86,25 @@ export const updateNoteInDB = createAsyncThunk(
       return rejectWithValue(error.message);
     }
 
-    return data;
+    return data as Note[];
   }
 );
 
 export const pinNoteInDB = createAsyncThunk(
   "notes/pinNoteInDB",
-  async ({ id, pin }: pinNote, { rejectWithValue }) => {
+  async ({ id, pin }: pinNote, { getState, rejectWithValue }) => {
     if (!id) {
       return rejectWithValue("No note id provided.");
+    }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      const state = getState() as { note: NoteState };
+      const existing = state.note.notes.find((n) => n.id === id);
+      if (!existing) {
+        return rejectWithValue("Note not found locally.");
+      }
+      return [{ ...existing, Pinned: pin } as Note];
     }
 
     const { data, error } = await supabase
@@ -70,7 +115,7 @@ export const pinNoteInDB = createAsyncThunk(
     if (error) {
       return rejectWithValue(error.message);
     }
-    return data;
+    return data as Note[];
   }
 );
 
@@ -78,10 +123,17 @@ export const deleteNoteInDB = createAsyncThunk(
   "notes/deleteNoteInDB",
   async (
     id: `${string}-${string}-${string}-${string}-${string}`,
-    { rejectWithValue }
+    { getState, rejectWithValue }
   ) => {
     if (!id) {
       return rejectWithValue("No note id provided.");
+    }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      const state = getState() as { note: NoteState };
+      const existing = state.note.notes.find((n) => n.id === id);
+      return existing ? [existing] : [{ id } as Note];
     }
 
     const { data, error } = await supabase
@@ -92,7 +144,7 @@ export const deleteNoteInDB = createAsyncThunk(
     if (error) {
       return rejectWithValue(error.message);
     }
-    return data;
+    return data as Note[];
   }
 );
 
@@ -102,26 +154,27 @@ const noteSlice = createSlice({
   reducers: {
     addNote: (state, action: PayloadAction<Note>) => {
       state.notes.push(action.payload);
+      saveLocalNotes(state.notes);
     },
     setNotes: (state, action: PayloadAction<Note[]>) => {
       state.notes = action.payload;
     },
-    updateNote: (state, action) => {
+    updateNote: (state, action: PayloadAction<Note>) => {
       const updatedNote = action.payload;
-      state.notes = state.notes.map((note) => {
-        return note.id === updatedNote.id ? updatedNote : note;
-      });
+      state.notes = state.notes.map((note) =>
+        note.id === updatedNote.id ? updatedNote : note
+      );
+      saveLocalNotes(state.notes);
     },
     deleteNote: (state, action: PayloadAction<string>) => {
       state.notes = state.notes.filter((note) => note.id !== action.payload);
+      saveLocalNotes(state.notes);
     },
     pinNote: (state, action: PayloadAction<string>) => {
-      state.notes = state.notes.map((note) => {
-        if (note.id === action.payload) {
-          return { ...note, Pinned: !note.Pinned };
-        }
-        return note;
-      });
+      state.notes = state.notes.map((note) =>
+        note.id === action.payload ? { ...note, Pinned: !note.Pinned } : note
+      );
+      saveLocalNotes(state.notes);
     },
   },
   extraReducers: (builder) => {
@@ -129,61 +182,64 @@ const noteSlice = createSlice({
       .addCase(insertNoteInDB.fulfilled, (state, action) => {
         const notes = action.payload;
         if (Array.isArray(notes)) {
-          state.notes = [...state.notes, ...notes];
+          state.notes = [...notes, ...state.notes];
+          saveLocalNotes(state.notes);
         }
       })
-      .addCase(insertNoteInDB.rejected, (state, action) => {
+      .addCase(insertNoteInDB.rejected, (_state, action) => {
         console.error("Error inserting note:", action.payload);
-        console.log("State before insertion", state);
       })
       .addCase(updateNoteInDB.fulfilled, (state, action) => {
         if (action.payload && Array.isArray(action.payload)) {
           const updatedNote = action.payload[0] as Note;
-          const index = state.notes.findIndex(
-            (note) => note.id === updatedNote.id
-          );
-          if (index !== -1) {
-            state.notes[index] = { ...state.notes[index], ...updatedNote };
+          if (updatedNote) {
+            const index = state.notes.findIndex(
+              (note) => note.id === updatedNote.id
+            );
+            if (index !== -1) {
+              state.notes[index] = { ...state.notes[index], ...updatedNote };
+              saveLocalNotes(state.notes);
+            }
           }
         }
       })
-      .addCase(updateNoteInDB.rejected, (state, action) => {
+      .addCase(updateNoteInDB.rejected, (_state, action) => {
         console.error("Error updating note:", action.payload);
-        console.log("State before updation", state);
       })
       .addCase(deleteNoteInDB.fulfilled, (state, action) => {
         if (action.payload && Array.isArray(action.payload)) {
-          const deletedNoteId = (action.payload[0] as Note)?.id; // Supabase returns an array of the deleted task
+          const deletedNoteId = (action.payload[0] as Note)?.id;
           if (deletedNoteId) {
             state.notes = state.notes.filter(
-              (task) => task.id !== deletedNoteId
+              (note) => note.id !== deletedNoteId
             );
+            saveLocalNotes(state.notes);
           }
-        } else {
-          console.error("Payload format is not as expected:", action.payload);
         }
       })
-      .addCase(deleteNoteInDB.rejected, (state, action) => {
-        console.error("Error deleting task:", action.payload);
-        console.log("State before deletion", state);
+      .addCase(deleteNoteInDB.rejected, (_state, action) => {
+        console.error("Error deleting note:", action.payload);
       })
       .addCase(pinNoteInDB.fulfilled, (state, action) => {
         if (action.payload && Array.isArray(action.payload)) {
           const updatedNote = action.payload[0] as Note;
-          const index = state.notes.findIndex(
-            (note) => note.id === updatedNote.id
-          );
-          if (index !== -1) {
-            state.notes[index] = updatedNote;
+          if (updatedNote) {
+            const index = state.notes.findIndex(
+              (note) => note.id === updatedNote.id
+            );
+            if (index !== -1) {
+              state.notes[index] = updatedNote;
+              saveLocalNotes(state.notes);
+            }
           }
         }
       })
-      .addCase(pinNoteInDB.rejected, (state, action) => {
-        console.error("Error pinning task:", action.payload);
-        console.log("State before pinning", state);
+      .addCase(pinNoteInDB.rejected, (_state, action) => {
+        console.error("Error pinning note:", action.payload);
       });
   },
 });
 
-export const { addNote, setNotes, updateNote, deleteNote } = noteSlice.actions;
+export const { addNote, setNotes, updateNote, deleteNote, pinNote } =
+  noteSlice.actions;
 export default noteSlice.reducer;

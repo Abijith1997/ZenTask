@@ -65,7 +65,8 @@ export interface handleGeminiSaveProps {
 }
 
 export interface getAndSetTasksProps {
-  user: User;
+  user: User | null;
+  tasks?: Task[];
   setCompletedTasks: (value: Task[]) => void;
   setIncompleteTasks: (value: Task[]) => void;
 }
@@ -84,7 +85,7 @@ export interface CreateNewMobileProps {
 }
 
 export interface MainAppProps {
-  user: User;
+  user: User | null;
   filterActive: boolean;
   filterCategory: string;
 }
@@ -107,7 +108,7 @@ export interface GeminiProps {
 }
 
 export interface HomeViewProps {
-  user: User;
+  user: User | null;
   clicked: boolean;
   setClicked: (value: boolean) => void;
   setSelectedItem: (value: string | null) => void;
@@ -123,7 +124,7 @@ export interface FloatingContainerProps {
   note?: Note;
   selectedTask?: Task;
   setSelectedTask?: (task: Task | undefined) => void;
-  user?: User;
+  user?: User | null;
 }
 
 export interface CreateNewProps {
@@ -185,7 +186,7 @@ export interface handleSaveProps {
 }
 
 export interface TaskListProps {
-  user: User;
+  user: User | null;
   clicked: boolean;
   setClicked: (value: boolean) => void;
   setSelectedItem: (value: string | null) => void;

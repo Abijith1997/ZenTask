@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { SortTasksProps } from "@/Interface/Types";
 import {
   DropdownMenu,
@@ -8,6 +7,7 @@ import {
 } from "@radix-ui/react-dropdown-menu";
 import { IconSortAscending, IconSortDescending } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { NeuButton, NeuCard } from "@shared";
 
 export const SortTasks = ({
   sortCriterion,
@@ -19,59 +19,57 @@ export const SortTasks = ({
     if (sortCriterion === "default") {
       setDisplaySort("Sort By");
     } else if (sortCriterion === "dateAsc") {
-      setDisplaySort("Date Ascending");
+      setDisplaySort("Due Date ↑");
     } else if (sortCriterion === "dateDesc") {
-      setDisplaySort("Date Descending");
+      setDisplaySort("Due Date ↓");
     } else if (sortCriterion === "priorityAsc") {
-      setDisplaySort("Priority Ascending");
+      setDisplaySort("Priority ↑");
     } else if (sortCriterion === "priorityDesc") {
-      setDisplaySort("Priority Descending");
+      setDisplaySort("Priority ↓");
     }
   }, [sortCriterion]);
 
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size={"sm"} className="text-xs h-5">
-            {sortCriterion === "default" ? "Sort By" : displaySort}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          className="z-[1000] w-[145px] bg-white flex flex-col gap-2 shadow-md border-1 rounded-md p-2 opacity-100 text-black hover:bg-gray-100 transition-all duration-300 ease-in-out"
-          align="start"
-          side="bottom"
-          sideOffset={5}
-        >
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <div>
+          <NeuButton variant="neu" size="sm">
+            <span>{sortCriterion === "default" ? "Sort By" : displaySort}</span>
+          </NeuButton>
+        </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} className="z-[1000]">
+        <NeuCard variant="raised" className="w-[165px] p-2 flex flex-col gap-1">
           <DropdownMenuItem
-            className="text-xs flex items-center justify-between cursor-default hover:bg-gray-200 px-2"
+            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
             onClick={() => setSortCriterion("dateAsc")}
           >
-            Date
-            <IconSortAscending size={"16"} />
+            <span>Date (Earliest)</span>
+            <IconSortAscending size={15} />
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="flex text-xs items-center justify-between cursor-default hover:bg-gray-200 px-2"
+            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
             onClick={() => setSortCriterion("dateDesc")}
           >
-            Date <IconSortDescending size={"16"} />
+            <span>Date (Latest)</span>
+            <IconSortDescending size={15} />
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="flex text-xs items-center justify-between cursor-default hover:bg-gray-200 px-2"
-            onClick={() => setSortCriterion("priorityAsc")}
-          >
-            Priority
-            <IconSortAscending size={"16"} />
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="flex text-xs items-center justify-between cursor-default hover:bg-gray-200 px-2"
+            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
             onClick={() => setSortCriterion("priorityDesc")}
           >
-            Priority
-            <IconSortDescending size={"16"} />
+            <span>Priority (High first)</span>
+            <IconSortDescending size={15} />
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+          <DropdownMenuItem
+            className="text-xs font-semibold text-[#0F172A] flex items-center justify-between cursor-pointer hover:bg-[#DCE4EE] rounded-lg px-2.5 py-2 outline-none"
+            onClick={() => setSortCriterion("priorityAsc")}
+          >
+            <span>Priority (Low first)</span>
+            <IconSortAscending size={15} />
+          </DropdownMenuItem>
+        </NeuCard>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };

@@ -1,17 +1,17 @@
-import { setTasks } from "@/Slices/TodoSlice";
+import { loadLocalTasks, setTasks } from "@/Slices/TodoSlice";
+import { loadLocalNotes, setNotes } from "@/Slices/NoteSlice";
+import { setUser } from "@/Slices/UserSlice";
 import { supabase } from "@/supabaseClient";
 import { User } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { LeftBar } from "../Leftbar/Leftbar";
 import { Navbar } from "../Navbar/Navbar";
 import { MainApp } from "./MainApp/MainApp";
 import { NotePage } from "./MainApp/NotePage/NotePage";
-import { setNotes } from "@/Slices/NoteSlice";
-import { setUser } from "@/Slices/UserSlice";
-import { useNavigate } from "react-router-dom";
 
-export const Home = ({ user }: { user: User }) => {
+export const Home = ({ user }: { user: User | null }) => {
   const [currentPage, setCurrentPage] = useState<string>("Main");
   const [filterActive, isFilterActive] = useState<boolean>(false);
   const [filterCategory, setFilterCategory] = useState<string>("all");
@@ -20,19 +20,30 @@ export const Home = ({ user }: { user: User }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!user) {
+      dispatch(setTasks(loadLocalTasks()));
+      dispatch(setNotes(loadLocalNotes()));
+      setLoading(false);
+      return;
+    }
+
     const getTasks = async () => {
-      setLoading(true); // Set loading to true when starting the fetch
-      const { data, error } = await supabase
-        .from("Todo")
-        .select()
-        .eq("uid", user?.id);
-      if (error) {
-        console.error("Error fetching tasks:", error);
-      } else {
-        dispatch(setTasks(data));
-        setLoading(false); // Set loading to false once tasks are fetched
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from("Todo")
+          .select()
+          .eq("uid", user.id);
+        if (error) {
+          console.error("Error fetching tasks:", error);
+        } else if (data) {
+          dispatch(setTasks(data));
+        }
+      } finally {
+        setLoading(false);
       }
     };
+
     const fetchNotes = async () => {
       const { data, error } = await supabase
         .from("Notes")
@@ -45,7 +56,9 @@ export const Home = ({ user }: { user: User }) => {
         return;
       }
 
-      dispatch(setNotes(data));
+      if (data) {
+        dispatch(setNotes(data));
+      }
     };
 
     const fetchUserData = async () => {
@@ -53,7 +66,7 @@ export const Home = ({ user }: { user: User }) => {
         .from("Users")
         .select("*")
         .eq("id", user.id)
-        .maybeSingle(); // instead of .single()
+        .maybeSingle();
 
       if (error) {
         console.error("Error fetching user:", error);
@@ -61,8 +74,7 @@ export const Home = ({ user }: { user: User }) => {
       }
 
       if (!data) {
-        console.warn("No user found, redirecting...");
-        navigate("/get-details"); // or any fallback route
+        navigate("/get-details");
         return;
       }
 
@@ -72,30 +84,30 @@ export const Home = ({ user }: { user: User }) => {
     getTasks();
     fetchNotes();
     fetchUserData();
-  }, [user]);
+  }, [user, dispatch, navigate]);
 
   useEffect(() => {
     const mainApp = document.querySelector(".main-app");
-    const NotePage = document.querySelector(".note-page");
+    const notePage = document.querySelector(".note-page");
 
     switch (currentPage) {
       case "Main": {
-        NotePage?.classList.add("inactive");
+        notePage?.classList.add("inactive");
         mainApp?.classList.remove("inactive");
         break;
       }
       case "Note": {
-        NotePage?.classList.remove("inactive");
+        notePage?.classList.remove("inactive");
         mainApp?.classList.add("inactive");
         break;
       }
       case "Profile": {
         mainApp?.classList.add("inactive");
-        NotePage?.classList.add("inactive");
+        notePage?.classList.add("inactive");
         break;
       }
       default:
-        NotePage?.classList.add("inactive");
+        notePage?.classList.add("inactive");
     }
   }, [currentPage]);
 
@@ -118,7 +130,9 @@ export const Home = ({ user }: { user: User }) => {
 
         <div className="flex z-50 h-full">
           {loading ? (
-            <div>Loading...</div>
+            <div className="w-full p-10 text-center text-sm text-muted-foreground">
+              Loading workspace...
+            </div>
           ) : currentPage === "Main" ? (
             <MainApp
               user={user}

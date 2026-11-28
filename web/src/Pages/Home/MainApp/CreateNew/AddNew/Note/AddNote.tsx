@@ -72,22 +72,21 @@ export const AddNote = ({
 
   useEffect(() => {
     const getUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-
-      if (error) throw error;
-      setUser(data?.user);
-      return data.user;
+      const { data } = await supabase.auth.getSession();
+      setUser(data.session?.user ?? null);
     };
     getUser();
-  }, [user]);
+  }, []);
+
+  const fileToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
 
   const handleSave = async () => {
-    console.log("In handle save");
-    if (!user) {
-      console.error("User not authenticated");
-      return;
-    }
-
     if (!title && !description && !image) {
       console.warn("Note is empty. Skipping save.");
       return;
@@ -95,25 +94,25 @@ export const AddNote = ({
 
     try {
       const isEmptyNote = Object.keys(note ?? {}).length === 0;
-
-      console.log(note);
-      console.log(isEmptyNote ? "Saving new note..." : "Updating note...");
       let imageURL = "";
 
       if (image && image instanceof File) {
-        const fileName = `${Date.now()}-${image.name}`;
-        const { data, error } = await supabase.storage
-          .from("images")
-          .upload(fileName, image);
-
-        if (error) {
-          console.error("Error uploading image:", error.message);
-        } else {
-          console.log(data);
-          const { data: url } = supabase.storage
+        if (user) {
+          const fileName = `${Date.now()}-${image.name}`;
+          const { error } = await supabase.storage
             .from("images")
-            .getPublicUrl(fileName);
-          imageURL = url.publicUrl;
+            .upload(fileName, image);
+
+          if (error) {
+            console.error("Error uploading image:", error.message);
+          } else {
+            const { data: url } = supabase.storage
+              .from("images")
+              .getPublicUrl(fileName);
+            imageURL = url.publicUrl;
+          }
+        } else {
+          imageURL = await fileToDataUrl(image);
         }
       }
 
@@ -128,22 +127,20 @@ export const AddNote = ({
             Image: imageURL || note?.Image || "",
           },
         };
-        const result = await dispatch(updateNoteInDB(noteUpdate)).unwrap();
-        console.log("Note updated:", result);
+        await dispatch(updateNoteInDB(noteUpdate)).unwrap();
       } else {
         const newNote: Note = {
           id: crypto.randomUUID(),
           Content: description,
           created_at: new Date().toISOString(),
-          uuid: user.id,
+          uuid: user?.id ?? "guest",
           Title: title,
           Pinned: isPinned,
           updatedAt: new Date().toISOString(),
           Image: imageURL,
           color: dbColor,
         };
-        const result = await dispatch(insertNoteInDB(newNote)).unwrap();
-        console.log("Note inserted:", result);
+        await dispatch(insertNoteInDB(newNote)).unwrap();
       }
 
       setTitle("");

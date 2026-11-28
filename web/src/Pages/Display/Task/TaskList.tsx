@@ -34,6 +34,7 @@ export const TaskList = ({
   useEffect(() => {
     getAndSetTasks({
       user,
+      tasks,
       setCompletedTasks,
       setIncompleteTasks,
     });

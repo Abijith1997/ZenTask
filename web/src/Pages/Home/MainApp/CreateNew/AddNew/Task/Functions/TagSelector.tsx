@@ -1,56 +1,39 @@
 import { TagProps } from "@/Interface/Types";
-import { cn } from "@/lib/utils";
+import { TagKey, tagTokens } from "@shared";
+
+const TAG_LIST: TagKey[] = ["work", "personal", "idea"];
 
 export const TagSelector = ({ tags, setTags }: TagProps) => {
-  const addTag = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const toggleTag = (e: React.MouseEvent<HTMLButtonElement>, key: TagKey) => {
     e.preventDefault();
-    let selectedTag = e.currentTarget.id;
-    if (tags.includes(selectedTag)) {
-      setTags(tags.filter((t) => t !== selectedTag));
-      return;
+    if (tags.includes(key)) {
+      setTags(tags.filter((t) => t !== key));
+    } else {
+      setTags([...tags, key]);
     }
-    setTags([...tags, selectedTag]);
-    return;
   };
 
   return (
-    <div className="flex gap-2">
-      <div>
-        <button
-          id="work"
-          className={cn(
-            "h-8 w-fit-content flex items-center text-xs hover:bg-blue-400",
-            tags.includes("work") ? "bg-blue-400" : "bg-blue-200"
-          )}
-          onClick={(e) => addTag(e)}
-        >
-          Work
-        </button>
-      </div>
-      <div>
-        <button
-          id="personal"
-          className={cn(
-            "h-8 w-fit-content flex items-center text-xs hover:bg-blue-400",
-            tags.includes("personal") ? "bg-red-400" : "bg-red-200"
-          )}
-          onClick={(e) => addTag(e)}
-        >
-          Personal
-        </button>
-      </div>
-      <div>
-        <button
-          id="idea"
-          className={cn(
-            "h-8 w-fit-content flex items-center text-xs hover:bg-yellow-500",
-            tags.includes("idea") ? "bg-yellow-500" : "bg-yellow-200"
-          )}
-          onClick={(e) => addTag(e)}
-        >
-          Idea
-        </button>
-      </div>
+    <div className="flex flex-wrap gap-2">
+      {TAG_LIST.map((key) => {
+        const token = tagTokens[key];
+        const selected = tags.includes(key);
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={(e) => toggleTag(e, key)}
+            className="h-8 px-3 rounded-xl text-xs font-bold transition-all"
+            style={{
+              backgroundColor: selected ? token.activeBg : token.bg,
+              color: selected ? token.activeText : token.text,
+              border: `1px solid ${selected ? token.activeBg : token.border}`,
+            }}
+          >
+            {token.label}
+          </button>
+        );
+      })}
     </div>
   );
 };

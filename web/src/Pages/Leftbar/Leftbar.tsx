@@ -6,12 +6,13 @@ import {
   AccordionTrigger,
 } from "@radix-ui/react-accordion";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { IconCaretDown, IconHome, IconNotes } from "@tabler/icons-react";
 import { handleNavigation } from "../Functions/Functions";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MenuIcon } from "lucide-react";
-import { CategoryType, LeftBarProps } from "@/Interface/Types";
+import { LeftBarProps } from "@/Interface/Types";
+import { LogoSVG } from "@/SVG/SVGs";
+import { NeuButton, NeuCard, neumorphicLight, tagTokens } from "@shared";
 
 export const LeftBar = ({
   setCurrentPage,
@@ -22,52 +23,17 @@ export const LeftBar = ({
   currentPage,
 }: LeftBarProps) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
-  const [options, setOptions] = useState(false);
+
   const callHandleNavigation = (page: string) => {
     handleNavigation({ page, setCurrentPage });
   };
 
-  const [categories] = useState<CategoryType[]>([
-    {
-      id: "all",
-      name: "All Tasks",
-      background: "bg-background hover:text-white",
-    },
-    {
-      id: "personal",
-      name: "Personal",
-      background: "bg-red-400 hover:bg-red-600 hover:text-white",
-    },
-    {
-      id: "work",
-      name: "Work",
-      background: "bg-blue-400 hover:bg-blue-600  hover:text-white",
-    },
-    {
-      id: "idea",
-      name: "Ideas",
-      background: "bg-yellow-400 hover:bg-yellow-600 hover:text-white",
-    },
-  ]);
-
-  useEffect(() => {
-    setIsCollapsed(true);
-  }, []);
-
-  const expandTasks = () => {
-    const create = document.querySelector(".create-new-container");
-    const gemini = document.querySelector(".whole-gemini");
-    const addClass = () => {
-      create?.classList.toggle("sm:hidden");
-      gemini?.classList.toggle("hidden");
-    };
-    if (currentPage !== "Main" && isCollapsed) {
-      setCurrentPage("Main");
-      return;
-    }
-
-    isCollapsed ? addClass() : setOptions(!options);
-  };
+  const categories = [
+    { id: "all", name: "All Tasks", dot: neumorphicLight.primary },
+    { id: "personal", name: tagTokens.personal.label, dot: tagTokens.personal.dot },
+    { id: "work", name: tagTokens.work.label, dot: tagTokens.work.dot },
+    { id: "idea", name: tagTokens.idea.label, dot: tagTokens.idea.dot },
+  ];
 
   const filterTasksbyCategory = (category: string) => {
     if (category === "all") {
@@ -77,147 +43,115 @@ export const LeftBar = ({
       return;
     }
     if (category === filterCategory && filterActive) {
-      isFilterActive(!filterActive);
+      isFilterActive(false);
       setFilterCategory("all");
-      return;
-    } else if (filterActive && category !== filterCategory) {
-      setFilterCategory(category);
     } else {
-      isFilterActive(!filterActive);
+      isFilterActive(true);
       setFilterCategory(category);
+      setCurrentPage("Main");
     }
   };
 
   return (
-    <>
+    <div
+      className={cn(
+        "h-screen border-r border-[#CBD5E1] transition-all duration-300 flex flex-col",
+        isCollapsed ? "w-[84px]" : "w-[260px]"
+      )}
+      style={{
+        backgroundColor: neumorphicLight.bg,
+        color: neumorphicLight.textPrimary,
+      }}
+    >
+      {/* Brand Header */}
       <div
         className={cn(
-          "h-screen bg-sidebar border-r border-border transition-all duration-300 flex flex-col",
-          isCollapsed ? "w-[90px]" : "w-[300px]"
+          "flex items-center p-4 border-b border-[#CBD5E1] h-[68px]",
+          isCollapsed ? "justify-center" : "justify-between"
         )}
       >
-        <div
-          className={cn(
-            "flex items-center p-3.5 border-b border-border",
-            isCollapsed ? "justify-center" : "justify-between"
-          )}
-        >
-          {!isCollapsed && <h2 className="font-semibold text-lg">ZenTask</h2>}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className={cn(isCollapsed ? "" : "ml-auto")}
-          >
-            <MenuIcon className={cn("h-5 w-5 transition-all")} />
-          </Button>
-        </div>
-
-        <div className="flex-1 overflow-auto p-3">
-          <div className="space-y-6">
-            <div>
-              <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="item-1" className="w-full ">
-                  <AccordionTrigger className="w-full !p-0">
-                    <Button
-                      asChild
-                      className={cn(
-                        "nav-button w-full flex items-center relative justify-center border-red-300 border-1 cursor-pointer hover:bg-red-300 hover:text-white text-[var(--text-color)] hover:scale-105 transition-all ease-in-out delay-50",
-                        isCollapsed ? "border-l-1" : "border-l-5"
-                      )}
-                      onClick={() => expandTasks()}
-                      variant={"ghost"}
-                    >
-                      <div
-                        className={cn(
-                          "group-link items-center justify-center flex",
-                          isCollapsed ? "gap-0" : "gap-[0.5rem]"
-                        )}
-                      >
-                        <IconHome
-                          className={cn(
-                            "text-[#1c1d16] transition-colors",
-                            isCollapsed && "absolute"
-                          )}
-                        />
-                        <p
-                          className={cn(
-                            "transition-all duration-300 overflow-hidden whitespace-nowrap",
-                            isCollapsed
-                              ? "opacity-0 max-w-0 scale-x-0"
-                              : "opacity-100 max-w-[200px]"
-                          )}
-                        >
-                          Home
-                        </p>
-                        <div
-                          className={cn(
-                            "transition-all duration-300 overflow-hidden whitespace-nowrap",
-                            isCollapsed
-                              ? "opacity-0 max-w-0 scale-x-0"
-                              : "opacity-100 max-w-[200px]"
-                          )}
-                        >
-                          <IconCaretDown />
-                        </div>
-                      </div>
-                    </Button>
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    {!isCollapsed && (
-                      <ul className="mt-[0.5rem] gap-[0.5rem] flex flex-col">
-                        {categories.map((category) => (
-                          <li key={category.id}>
-                            <Button
-                              className={cn(
-                                "w-full bg-background text-black",
-                                category.background
-                              )}
-                              variant={"outline"}
-                              onClick={() => filterTasksbyCategory(category.id)}
-                            >
-                              {category.name}
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </div>
-            <div>
-              <Button
-                className={cn(
-                  "nav-button w-full flex items-center justify-center border-1 cursor-pointer hover:bg-green-700 hover:text-white text-[var(--text-color)] hover:scale-105 transition-all ease-in-out delay-50 border-green-700",
-                  isCollapsed ? "border-l-1" : "border-l-5"
-                )}
-                onClick={() => callHandleNavigation("Note")}
-                variant={"ghost"}
-              >
-                <div
-                  className={cn(
-                    "group-link items-center justify-center flex",
-                    !isCollapsed && "gap-[0.5rem]"
-                  )}
-                >
-                  <IconNotes className="text-[#1c1d16] transition-colors" />
-                  <p
-                    className={cn(
-                      "transition-all duration-300 overflow-hidden whitespace-nowrap",
-                      isCollapsed
-                        ? "opacity-0 max-w-0"
-                        : "opacity-100 max-w-[200px]"
-                    )}
-                  >
-                    Notes
-                  </p>
-                </div>
-              </Button>
-            </div>
+        {!isCollapsed && (
+          <div className="flex items-center gap-2.5">
+            <NeuCard variant="sm" className="w-8 h-8 p-1.5 flex items-center justify-center rounded-xl">
+              <LogoSVG fillColor={neumorphicLight.primary} />
+            </NeuCard>
+            <h2 className="font-extrabold text-lg text-[#0F172A]">ZenTask</h2>
           </div>
-        </div>
+        )}
+        <NeuButton
+          variant="neu"
+          size="icon"
+          onPress={() => setIsCollapsed(!isCollapsed)}
+        >
+          <MenuIcon className="h-4 w-4 text-[#0F172A]" />
+        </NeuButton>
       </div>
-    </>
+
+      {/* Navigation Links */}
+      <div className="flex-1 overflow-auto p-3.5 space-y-4">
+        <Accordion type="single" collapsible className="w-full">
+          <AccordionItem value="tasks" className="w-full">
+            <AccordionTrigger asChild>
+              <div>
+                <NeuButton
+                  variant="neu"
+                  active={currentPage === "Main"}
+                  onPress={() => callHandleNavigation("Main")}
+                  className="w-full flex items-center justify-center"
+                >
+                  <IconHome size={18} className="shrink-0" />
+                  {!isCollapsed && (
+                    <>
+                      <span className="flex-1 text-left ml-2">Tasks</span>
+                      <IconCaretDown size={16} />
+                    </>
+                  )}
+                </NeuButton>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              {!isCollapsed && (
+                <ul className="mt-3 space-y-2 pl-2">
+                  {categories.map((category) => {
+                    const isSelected =
+                      category.id === "all"
+                        ? !filterActive || filterCategory === "all"
+                        : filterActive && filterCategory === category.id;
+
+                    return (
+                      <li key={category.id}>
+                        <NeuButton
+                          variant="neu"
+                          size="sm"
+                          active={isSelected}
+                          onPress={() => filterTasksbyCategory(category.id)}
+                          className="w-full justify-start px-3"
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: category.dot }}
+                          />
+                          <span>{category.name}</span>
+                        </NeuButton>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+        <NeuButton
+          variant="neu"
+          active={currentPage === "Note"}
+          onPress={() => callHandleNavigation("Note")}
+          className="w-full flex items-center justify-center"
+        >
+          <IconNotes size={18} className="shrink-0" />
+          {!isCollapsed && <span className="flex-1 text-left ml-2">Notes</span>}
+        </NeuButton>
+      </div>
+    </div>
   );
 };

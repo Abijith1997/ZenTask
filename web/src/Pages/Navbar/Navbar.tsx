@@ -1,24 +1,23 @@
 import { supabase } from "@/supabaseClient";
 import { useNavigate } from "react-router-dom";
-// import { ThemeToggle } from "./ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Separator,
 } from "@radix-ui/react-dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@radix-ui/react-avatar";
-import { Button } from "@/components/ui/button";
 import {
   IconFilter,
   IconHome,
   IconList,
+  IconLogin,
   IconLogout,
   IconMenu2,
   IconNote,
   IconNotes,
   IconSearch,
+  IconSparkles,
   IconUser,
   IconX,
 } from "@tabler/icons-react";
@@ -33,41 +32,39 @@ import { handleNavigation } from "../Functions/Functions";
 import { useEffect, useRef, useState } from "react";
 import { NavbarProps, Note, Task } from "@/Interface/Types";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { useSelector } from "react-redux";
 import { RootState } from "@/Store";
 import { FloatingContainer } from "../Home/MainApp/CreateNew/Floating";
 import { ProfileView } from "../Profile/Profile";
+import { getPriorityToken, NeuButton, NeuCard, neumorphicLight } from "@shared";
 
 export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
   const [clicked, setClicked] = useState(false);
-  const filterRef = useRef<HTMLDivElement>(null);
-  const filterOptionsRef = useRef<HTMLDivElement>(null);
+  const searchWrapperRef = useRef<HTMLDivElement>(null);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | undefined>(undefined);
   const [filteredTasks, setFilteredTasks] = useState<Task[]>([]);
   const [filteredNotes, setFilteredNotes] = useState<Note[]>([]);
   const tasks = useSelector((state: RootState) => state.todo.tasks);
   const notes = useSelector((state: RootState) => state.note.notes);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const [searchActive, setSearchActive] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filterOpen, setFilterOpen] = useState<boolean>(false);
   const [onlyNotes, setOnlyNotes] = useState<boolean>(false);
   const [onlyTasks, setOnlyTasks] = useState<boolean>(false);
   const [note, setNote] = useState<Note | undefined>(undefined);
-  const svgColor = "#1c1d16";
   const [open, setOpen] = useState(false);
   const [openDDM, setOpenDDM] = useState(false);
   const navigate = useNavigate();
   const [profileOpened, setProfileOpened] = useState<boolean>(false);
+
   const handleLogOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
       console.error("Error logging out:", error.message);
     } else {
-      console.log("Logged out successfully!");
-      navigate("/login");
+      setOpen(false);
+      setOpenDDM(false);
+      navigate("/");
     }
   };
 
@@ -83,99 +80,62 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
   };
 
   useEffect(() => {
-    if (searchQuery) {
-      const tempTasks = tasks.filter(
-        (task) =>
-          task.Title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          task.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-      setFilteredTasks(tempTasks.length > 0 ? tempTasks : []);
-      const tempNotes = notes.filter(
-        (note) =>
-          note.Title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          note.Content?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-      console.log("Filtered notes:", tempNotes);
-      setFilteredNotes(tempNotes.length > 0 ? tempNotes : []);
-    }
-  }, [searchQuery]);
-
-  useEffect(() => {
-    if (!searchActive) return;
-    const deactivateSearch = () => {
-      setSearchActive(false);
-      setSearchQuery("");
+    if (!searchQuery.trim()) {
       setFilteredTasks([]);
       setFilteredNotes([]);
-      setSelectedItem(null);
-      setFilterOpen(false);
-      setOnlyNotes(false);
-      setOnlyTasks(false);
-    };
+      return;
+    }
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        deactivateSearch();
-      }
-    };
+    const q = searchQuery.toLowerCase();
+    const matchedTasks = onlyNotes
+      ? []
+      : tasks.filter(
+          (t) =>
+            t.Title.toLowerCase().includes(q) ||
+            t.description?.toLowerCase().includes(q)
+        );
+    const matchedNotes = onlyTasks
+      ? []
+      : notes.filter(
+          (n) =>
+            n.Title.toLowerCase().includes(q) ||
+            n.Content?.toLowerCase().includes(q)
+        );
 
+    setFilteredTasks(matchedTasks);
+    setFilteredNotes(matchedNotes);
+  }, [searchQuery, tasks, notes, onlyNotes, onlyTasks]);
+
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      const filterButton = filterRef.current;
-      const filterOptions = filterOptionsRef.current;
-      const isOutsideSearch =
-        searchRef.current &&
-        !searchRef.current.contains(target) &&
-        !filterButton?.contains(target) &&
-        !filterOptions?.contains(target);
-      if (isOutsideSearch) {
-        deactivateSearch();
+      if (
+        searchWrapperRef.current &&
+        !searchWrapperRef.current.contains(event.target as Node)
+      ) {
+        setFilterOpen(false);
       }
     };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-    document.addEventListener("keydown", handleKeyDown);
-    setTimeout(() => {
-      document.addEventListener("click", handleClickOutside);
-    }, 300);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("click", handleClickOutside);
-    };
-  }, [searchActive]);
-
-  const handleFilter = () => {
-    setFilterOpen(!filterOpen);
-  };
-
-  const handleSearchClose = () => {
-    document.querySelector(".search-input")?.classList.toggle("hidden");
-    setSearchActive(!searchActive);
+  const clearSearch = () => {
     setSearchQuery("");
     setFilteredTasks([]);
     setFilteredNotes([]);
-    setSelectedItem(null);
     setFilterOpen(false);
-    setOnlyNotes(false);
-    setOnlyTasks(false);
   };
-
-  useEffect(() => {
-    onlyNotes && setFilteredTasks([]);
-    onlyTasks && setFilteredNotes([]);
-  }, [onlyNotes, onlyTasks]);
 
   return (
     <>
       {profileOpened && (
-        <div className="fixed top-[50%] h-screen w-screen left-[50%] -translate-x-1/2 -translate-y-1/2">
-          <ProfileView
-            user={user}
-            profileOpened={profileOpened}
-            setProfileOpened={setProfileOpened}
-          />
-        </div>
+        <ProfileView
+          user={user}
+          profileOpened={profileOpened}
+          setProfileOpened={setProfileOpened}
+        />
       )}
+
       <FloatingContainer
         clicked={clicked}
         setSelectedTask={setSelectedTask}
@@ -184,439 +144,332 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
         selectedTask={selectedTask}
         note={note}
       />
-      <div className="top-navbar bg-sidebar flex flex-row justify-end items-center h-[4rem] text-amber-50 w-full z-50 sticky border-b-2 border-border">
-        <div className="sm:hidden search-mobile">
-          <div
-            className={cn(
-              "search-group flex items-center mr-5",
-              searchActive ? "relative bg-red-50" : ""
-            )}
-          >
-            {searchActive ? (
-              <div
-                className=" flex items-center justify-center gap-2 absolute right-3 top-1/2 -translate-y-1/2 z-10 text-black"
-                ref={filterRef}
+
+      <header
+        className="top-navbar flex flex-row justify-between sm:justify-end items-center h-[68px] px-4 sm:px-8 w-full z-50 sticky top-0 border-b border-[#CBD5E1]"
+        style={{
+          backgroundColor: neumorphicLight.bg,
+          color: neumorphicLight.textPrimary,
+        }}
+      >
+        {/* Mobile Brand Title */}
+        <span className="sm:hidden font-extrabold text-lg text-[#0F172A]">
+          ZenTask
+        </span>
+
+        {/* Unified High-Contrast Neumorphic Search Bar */}
+        <div
+          ref={searchWrapperRef}
+          className="relative flex items-center w-full max-w-[230px] sm:max-w-[340px] mx-2 sm:mr-4"
+        >
+          <IconSearch
+            size={16}
+            className="absolute left-3.5 text-[#475569] pointer-events-none"
+          />
+          <Input
+            placeholder="Search tasks & notes..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 pr-16 h-10 text-xs sm:text-sm"
+          />
+          <div className="absolute right-2.5 flex items-center gap-1.5">
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="p-1 rounded-md text-[#475569] hover:text-[#0F172A]"
+                aria-label="Clear search"
               >
-                <IconX
-                  size={16}
-                  color={"#6f6f6f"}
-                  className=" cursor-pointer hover:scale-105 transition-all duration-300 ease-in-out"
-                  onClick={() => {
-                    handleSearchClose();
-                  }}
-                />
-                {onlyTasks && onlyNotes ? (
-                  <p className="rounded-full bg-gray-400 w-6 h-6 text-xs text-center flex items-center justify-center">
-                    2
-                  </p>
-                ) : onlyTasks || onlyNotes ? (
-                  <p className="rounded-full bg-gray-400 w-6 h-6 text-xs text-center flex items-center justify-center">
-                    1
-                  </p>
-                ) : null}
-                <IconFilter
-                  color="#6f6f6f"
-                  size={16}
-                  className=" cursor-pointer hover:scale-105 transition-all duration-300 ease-in-out"
-                  onClick={() => handleFilter()}
-                />
-              </div>
-            ) : (
-              <IconSearch
-                color={"black"}
-                size={20}
-                className="hover:scale-105 transition-all duration-300 ease-in-out cursor-pointer"
-                onClick={() => {
-                  document
-                    .querySelector(".search-input")
-                    ?.classList.toggle("hidden");
-                  setSearchActive(!searchActive);
-                }}
-              />
+                <IconX size={14} />
+              </button>
             )}
-            <Input
-              ref={searchRef}
-              onFocus={() => {
-                setFilterOpen(false);
-              }}
-              id="search-input"
-              className={cn(
-                " absolute -translate-x-[100%] transition-all duration-300 ease-in-out transform mr-5 h-8 bg-background text-primary placeholder:text-primary placeholder:opacity-70 focus:outline-none focus:ring-2 focus:ring-primary rounded-md",
-                searchActive
-                  ? "opacity-100 scale-100 w-[20rem] sm:w-[25rem]"
-                  : "opacity-0 scale-0 hidden"
-              )}
-              placeholder="Search..."
-              onChange={(e) => setSearchQuery(e.target.value)}
-              value={searchQuery}
-            />
-            {filterOpen && (
-              <div
-                ref={filterOptionsRef}
-                className="filter-options flex-col flex gap-2 absolute bottom-0 translate-y-[120%] right-0 w-auto z-100 bg-background rounded-md p-2 shadow-md"
-              >
-                <Button
-                  variant={"ghost"}
-                  className={cn(
-                    "text-black border-1 hover:bg-gray-200 transition-colors duration-300 ease-in-out",
-                    onlyTasks ? "bg-gray-300" : ""
-                  )}
-                  onClick={() => {
-                    setOnlyTasks(!onlyTasks);
-                  }}
-                >
-                  Task
-                </Button>
-                <Button
-                  className={cn(
-                    "text-black border-1 hover:bg-gray-200 transition-colors duration-300 ease-in-out",
-                    onlyNotes ? "bg-gray-300" : ""
-                  )}
-                  variant={"ghost"}
-                  onClick={() => {
-                    setOnlyNotes(!onlyNotes);
-                  }}
-                >
-                  Notes
-                </Button>
-              </div>
-            )}
-            {searchActive && searchQuery && (
-              <div className="filtered absolute top-[2.5rem] right-0 w-[20rem] sm:w-[25rem] z-50 shadow-md bg-background rounded-md p-2 overflow-y-auto max-h-[400px]">
-                {filteredTasks.length > 0 &&
-                  searchQuery &&
-                  filteredTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      onClick={() => {
-                        setSelectedItem("newTask");
-                        setClicked(true);
-                        setSelectedTask(task);
-                        setSearchActive(false);
-                        setSearchQuery("");
-                        setFilteredTasks([]);
-                      }}
-                      className={cn(
-                        "filtered-task-item border-b-1 w-full p-2 flex gap-2 items-center justify-start mb-0.5 cursor-pointer hover:bg-gray-200 transition-colors duration-300 ease-in-out",
-                        task.Priority === "High"
-                          ? "border-l-red-400 border-l-1"
-                          : task.Priority === "Medium"
-                          ? "border-l-orange-400"
-                          : task.Priority === "Low"
-                          ? "border-l-yellow-500"
-                          : null
-                      )}
-                    >
-                      <IconList color="black" size={16} />
-                      <p className="text-primary">{task.Title}</p>
-                    </div>
-                  ))}
-                {filteredNotes.length > 0 &&
-                  searchQuery &&
-                  filteredNotes.map((note) => (
-                    <div
-                      key={note.id}
-                      onClick={() => {
-                        setSelectedItem("newNote");
-                        setClicked(true);
-                        setSearchActive(false);
-                        setNote(note);
-                        setSearchQuery("");
-                        setFilteredNotes([]);
-                        setFilteredTasks([]);
-                      }}
-                      className="filtered-note-item flex gap-2 items-center justify-start border-b-1 w-full p-2 mb-0.5 cursor-pointer hover:bg-gray-200 transition-colors duration-300 ease-in-out"
-                    >
-                      <IconNote color="black" size={16} />
-                      <p className="text-primary">{note.Title}</p>
-                    </div>
-                  ))}
-                {filteredTasks.length === 0 && filteredNotes.length === 0 && (
-                  <div className="no-results text-center text-gray-500 p-2">
-                    No results found.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="sm:flex justify-center items-center pr-[0.5rem] hidden">
-          <div
-            className={cn(
-              "search-group flex items-center mr-5",
-              searchActive ? "relative bg-red-50" : ""
-            )}
-          >
-            {searchActive ? (
-              <div
-                className=" flex items-center justify-center gap-2 absolute right-3 top-1/2 -translate-y-1/2 z-10 text-black"
-                ref={filterRef}
-              >
-                <IconX
-                  size={16}
-                  color={"#6f6f6f"}
-                  className=" cursor-pointer hover:scale-105 transition-all duration-300 ease-in-out"
-                  onClick={() => {
-                    handleSearchClose();
-                  }}
-                />
-                {onlyTasks && onlyNotes ? (
-                  <p className="rounded-full bg-gray-400 w-6 h-6 text-xs text-center flex items-center justify-center">
-                    2
-                  </p>
-                ) : onlyTasks || onlyNotes ? (
-                  <p className="rounded-full bg-gray-400 w-6 h-6 text-xs text-center flex items-center justify-center">
-                    1
-                  </p>
-                ) : null}
-                <IconFilter
-                  color="#6f6f6f"
-                  size={16}
-                  className=" cursor-pointer hover:scale-105 transition-all duration-300 ease-in-out"
-                  onClick={() => handleFilter()}
-                />
-              </div>
-            ) : (
-              <IconSearch
-                color={"black"}
-                size={20}
-                className="hover:scale-105 transition-all duration-300 ease-in-out cursor-pointer"
-                onClick={() => {
-                  document
-                    .querySelector(".search-input")
-                    ?.classList.toggle("hidden");
-                  setSearchActive(!searchActive);
-                }}
-              />
-            )}
-            <Input
-              ref={searchRef}
-              onFocus={() => {
-                setFilterOpen(false);
-              }}
-              id="search-input"
-              className={cn(
-                " absolute -translate-x-[100%] transition-all duration-300 ease-in-out transform mr-5 h-8 bg-background text-primary placeholder:text-primary placeholder:opacity-70 focus:outline-none focus:ring-2 focus:ring-primary rounded-md",
-                searchActive
-                  ? "opacity-100 scale-100 w-[20rem] sm:w-[25rem]"
-                  : "opacity-0 scale-0 hidden"
-              )}
-              placeholder="Search..."
-              onChange={(e) => setSearchQuery(e.target.value)}
-              value={searchQuery}
-            />
-            {filterOpen && (
-              <div
-                ref={filterOptionsRef}
-                className="filter-options flex-col flex gap-2 absolute bottom-0 translate-y-[120%] right-0 w-auto z-100 bg-background rounded-md p-2 shadow-md"
-              >
-                <Button
-                  variant={"ghost"}
-                  className={cn(
-                    "text-black border-1 hover:bg-gray-200 transition-colors duration-300 ease-in-out",
-                    onlyTasks ? "bg-gray-300" : ""
-                  )}
-                  onClick={() => {
-                    setOnlyTasks(!onlyTasks);
-                  }}
-                >
-                  Task
-                </Button>
-                <Button
-                  className={cn(
-                    "text-black border-1 hover:bg-gray-200 transition-colors duration-300 ease-in-out",
-                    onlyNotes ? "bg-gray-300" : ""
-                  )}
-                  variant={"ghost"}
-                  onClick={() => {
-                    setOnlyNotes(!onlyNotes);
-                  }}
-                >
-                  Notes
-                </Button>
-              </div>
-            )}
-            {searchActive && searchQuery && (
-              <div className="filtered absolute top-[2.5rem] right-0 w-[20rem] sm:w-[25rem] z-50 shadow-md bg-background rounded-md p-2 overflow-y-auto max-h-[400px]">
-                {filteredTasks.length > 0 &&
-                  searchQuery &&
-                  filteredTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      onClick={() => {
-                        setSelectedItem("newTask");
-                        setClicked(true);
-                        setSelectedTask(task);
-                        setSearchActive(false);
-                        setSearchQuery("");
-                        setFilteredTasks([]);
-                      }}
-                      className={cn(
-                        "filtered-task-item border-b-1 w-full p-2 flex gap-2 items-center justify-start mb-0.5 cursor-pointer hover:bg-gray-200 transition-colors duration-300 ease-in-out",
-                        task.Priority === "High"
-                          ? "border-l-red-400 border-l-1"
-                          : task.Priority === "Medium"
-                          ? "border-l-orange-400"
-                          : task.Priority === "Low"
-                          ? "border-l-yellow-500"
-                          : null
-                      )}
-                    >
-                      <IconList color="black" size={16} />
-                      <p className="text-primary">{task.Title}</p>
-                    </div>
-                  ))}
-                {filteredNotes.length > 0 &&
-                  searchQuery &&
-                  filteredNotes.map((note) => (
-                    <div
-                      key={note.id}
-                      onClick={() => {
-                        setSelectedItem("newNote");
-                        setClicked(true);
-                        setSearchActive(false);
-                        setNote(note);
-                        setSearchQuery("");
-                        setFilteredNotes([]);
-                        setFilteredTasks([]);
-                      }}
-                      className="filtered-note-item flex gap-2 items-center justify-start border-b-1 w-full p-2 mb-0.5 cursor-pointer hover:bg-gray-200 transition-colors duration-300 ease-in-out"
-                    >
-                      <IconNote color="black" size={16} />
-                      <p className="text-primary">{note.Title}</p>
-                    </div>
-                  ))}
-                {filteredTasks.length === 0 && filteredNotes.length === 0 && (
-                  <div className="no-results text-center text-gray-500 p-2">
-                    No results found.
-                  </div>
-                )}
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => setFilterOpen((prev) => !prev)}
+              className={`p-1 rounded-md transition-colors ${
+                onlyTasks || onlyNotes
+                  ? "text-[#0F766E] bg-[#CCFBF1]"
+                  : "text-[#475569] hover:text-[#0F172A]"
+              }`}
+              aria-label="Filter search"
+            >
+              <IconFilter size={15} />
+            </button>
           </div>
 
-          {/* <div className="theme-container mr-[0.5rem] rounded-full">
-            <ThemeToggle />
-          </div> */}
-          <div className="dropdown px-3">
-            <DropdownMenu open={openDDM} onOpenChange={setOpenDDM}>
-              <DropdownMenuTrigger asChild>
-                <div className="user-ddm cursor-pointer transition-transform duration-300 ease-in-out hover:scale-110 w-10 h-10 rounded-full flex items-center justify-center flex-col">
-                  <Avatar>
-                    {!user?.user_metadata?.avatar_url ? (
-                      <>
-                        <AvatarImage
-                          className="rounded-full object-cover w-full h-full"
-                          src="https://github.com/evilrabbit.png"
-                          alt="@evilrabbit"
-                        />
-                        <AvatarFallback>ER</AvatarFallback>
-                      </>
-                    ) : (
-                      <AvatarImage
-                        className="rounded-full object-cover w-10 h-10"
-                        src={user?.user_metadata?.avatar_url}
-                      />
-                    )}
-                  </Avatar>
+          {/* Search Scope Filter Popover */}
+          {filterOpen && (
+            <NeuCard
+              variant="raised"
+              className="absolute top-12 right-0 z-50 p-2.5 flex items-center gap-2"
+            >
+              <NeuButton
+                variant="neu"
+                size="sm"
+                active={onlyTasks}
+                onPress={() => {
+                  setOnlyTasks((v) => !v);
+                  setOnlyNotes(false);
+                }}
+              >
+                Tasks
+              </NeuButton>
+              <NeuButton
+                variant="neu"
+                size="sm"
+                active={onlyNotes}
+                onPress={() => {
+                  setOnlyNotes((v) => !v);
+                  setOnlyTasks(false);
+                }}
+              >
+                Notes
+              </NeuButton>
+            </NeuCard>
+          )}
+
+          {/* Search Results Dropdown */}
+          {searchQuery.trim().length > 0 && (
+            <NeuCard
+              variant="raised"
+              className="absolute top-12 left-0 right-0 z-50 p-2 max-h-[360px] overflow-y-auto space-y-1"
+            >
+              {filteredTasks.map((t) => {
+                const pToken = getPriorityToken(t.Priority);
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedItem("newTask");
+                      setSelectedTask(t);
+                      setClicked(true);
+                      clearSearch();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#DCE4EE] flex items-center gap-2.5 transition-colors"
+                    style={{ borderLeft: `4px solid ${pToken.accent}` }}
+                  >
+                    <IconList size={15} className="text-[#334155] shrink-0" />
+                    <span className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
+                      {t.Title}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {filteredNotes.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedItem("newNote");
+                    setNote(n);
+                    setClicked(true);
+                    clearSearch();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#DCE4EE] flex items-center gap-2.5 transition-colors"
+                >
+                  <IconNote size={15} className="text-[#0F766E] shrink-0" />
+                  <span className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
+                    {n.Title || "Untitled Note"}
+                  </span>
+                </button>
+              ))}
+
+              {filteredTasks.length === 0 && filteredNotes.length === 0 && (
+                <div className="text-center text-xs font-medium text-[#475569] py-3">
+                  No matching tasks or notes.
                 </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="flex flex-col items-center justify-center gap-2 mr-[1rem] mt-[0.5rem] bg-secondary p-[1rem] rounded-sm w-[100%] right-10 translate-x-[-1rem]">
-                <Button
-                  className="flex justify-center items-center w-full settings-button"
-                  onClick={() => handleProfile()}
-                >
-                  Settings
-                </Button>
-                <DropdownMenuSeparator />
-                <Button
-                  className="flex justify-center items-center w-full settings-button"
-                  variant={"destructive"}
-                  onClick={handleLogOut}
-                >
-                  <div className="logout-group flex items-center justify-center">
-                    <IconLogout></IconLogout>
-                    <p className="ml-[0.5rem]">Log out</p>
-                  </div>
-                </Button>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+              )}
+            </NeuCard>
+          )}
         </div>
-        <div className="sm:hidden pr-2 mr-2">
+
+        {/* Desktop Actions */}
+        <div className="hidden sm:flex items-center gap-3">
+          {!user && (
+            <NeuButton
+              variant="neu"
+              size="sm"
+              onPress={() => navigate("/login")}
+            >
+              <IconLogin size={15} />
+              <span>Sign In</span>
+            </NeuButton>
+          )}
+
+          <DropdownMenu open={openDDM} onOpenChange={setOpenDDM}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="neu-sm w-10 h-10 rounded-full p-0.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
+                aria-label="Account and workspace menu"
+              >
+                <Avatar className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-[#CCFBF1]">
+                  {user?.user_metadata?.avatar_url ? (
+                    <AvatarImage
+                      className="rounded-full object-cover w-full h-full"
+                      src={user.user_metadata.avatar_url}
+                      alt="User avatar"
+                    />
+                  ) : null}
+                  <AvatarFallback className="text-xs font-extrabold text-[#115E59]">
+                    ZT
+                  </AvatarFallback>
+                </Avatar>
+              </button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="z-50 min-w-[200px]"
+            >
+              <NeuCard variant="raised" className="p-3 flex flex-col gap-2">
+                <NeuButton
+                  variant="neu"
+                  size="sm"
+                  className="w-full justify-start"
+                  onPress={handleProfile}
+                >
+                  <IconUser size={15} />
+                  <span>Settings &amp; AI Key</span>
+                </NeuButton>
+
+                <NeuButton
+                  variant="neu"
+                  size="sm"
+                  className="w-full justify-start"
+                  onPress={() => {
+                    setOpenDDM(false);
+                    navigate("/welcome");
+                  }}
+                >
+                  <IconSparkles size={15} className="text-[#4F46E5]" />
+                  <span>Welcome Tour</span>
+                </NeuButton>
+
+                <DropdownMenuSeparator className="h-px bg-[#CBD5E1] my-0.5" />
+
+                {user ? (
+                  <NeuButton
+                    variant="danger"
+                    size="sm"
+                    className="w-full"
+                    onPress={handleLogOut}
+                  >
+                    <IconLogout size={15} />
+                    <span>Log out</span>
+                  </NeuButton>
+                ) : (
+                  <NeuButton
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    onPress={() => {
+                      setOpenDDM(false);
+                      navigate("/login");
+                    }}
+                  >
+                    <IconLogin size={15} />
+                    <span>Sign In</span>
+                  </NeuButton>
+                )}
+              </NeuCard>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* Mobile Drawer Menu */}
+        <div className="sm:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant={"outline"}>
-                <IconMenu2 size={24} color={svgColor} />
-              </Button>
+              <NeuButton variant="neu" size="icon">
+                <IconMenu2 size={20} className="text-[#0F172A]" />
+              </NeuButton>
             </SheetTrigger>
             <SheetContent
               side="right"
-              className="z-400 w-[50%] [&>button]:hidden right-0 border-0"
+              className="z-400 w-[260px] border-l border-[#CBD5E1] p-5"
+              style={{ backgroundColor: neumorphicLight.bg }}
             >
-              <SheetHeader className="h-[100dvh] flex flex-col justify-between pb-5 ">
-                <div className="top gap-1 flex flex-col items-center justify-center w-full ">
-                  <SheetTitle className="text-primary text-xl text-center">
-                    Quick Access
+              <SheetHeader className="h-full flex flex-col justify-between pb-4">
+                <div className="space-y-4">
+                  <SheetTitle className="text-[#0F172A] text-lg font-extrabold text-left">
+                    ZenTask Menu
                   </SheetTitle>
-                  <Separator className="w-full bg-primary p-0.5 rounded-md mb-2" />
-                  <div className="navlinks flex items-center justify-center flex-col gap-[1rem] w-full ">
-                    <a className="w-full">
-                      <Button
-                        variant={"outline"}
-                        className="nav-button w-full flex items-center justify-center"
-                        onClick={() => callHandleNavigation("Main")}
-                      >
-                        <div className="group-link items-center justify-center gap-[0.5rem]">
-                          <IconHome color={svgColor} />
-                        </div>
-                        <p className="decoration-none text-sm">Home</p>
-                      </Button>
-                    </a>
 
-                    <a className="w-full">
-                      <Button
-                        variant={"outline"}
-                        className="nav-button w-full flex items-center justify-center"
-                        onClick={() => callHandleNavigation("Note")}
-                      >
-                        <div className="group-link items-center justify-center gap-[0.5rem]">
-                          <IconNotes color={svgColor} />
-                        </div>
-                        <p className="decoration-none text-sm">Notes</p>
-                      </Button>
-                    </a>
+                  <div className="flex flex-col gap-3">
+                    <NeuButton
+                      variant="neu"
+                      className="w-full justify-start"
+                      onPress={() => callHandleNavigation("Main")}
+                    >
+                      <IconHome size={18} />
+                      <span>Tasks</span>
+                    </NeuButton>
+
+                    <NeuButton
+                      variant="neu"
+                      className="w-full justify-start"
+                      onPress={() => callHandleNavigation("Note")}
+                    >
+                      <IconNotes size={18} />
+                      <span>Notes</span>
+                    </NeuButton>
+
+                    <NeuButton
+                      variant="neu"
+                      className="w-full justify-start"
+                      onPress={() => {
+                        setOpen(false);
+                        navigate("/welcome");
+                      }}
+                    >
+                      <IconSparkles size={18} className="text-[#4F46E5]" />
+                      <span>Welcome Tour</span>
+                    </NeuButton>
                   </div>
                 </div>
 
-                <div className="profile-link gap-[1rem] flex items-center justify-center flex-col">
-                  <Separator className="h-full w-full bg-primary p-0.5 rounded-md" />
-                  <Button
-                    variant={"outline"}
-                    className="nav-button w-full flex items-center justify-center"
-                    onClick={handleProfile}
+                <div className="flex flex-col gap-3 pt-4 border-t border-[#CBD5E1]">
+                  <NeuButton
+                    variant="neu"
+                    className="w-full justify-start"
+                    onPress={handleProfile}
                   >
-                    <div className="group-link items-center justify-center gap-[0.5rem]">
-                      <IconUser color={svgColor} />
-                    </div>
-                    <p className="decoration-none text-sm">Profile</p>
-                  </Button>
-                  <Button
-                    className="flex justify-center items-center w-full settings-button"
-                    variant={"destructive"}
-                    onClick={handleLogOut}
-                  >
-                    <div className="logout-group flex items-center justify-center">
-                      <IconLogout></IconLogout>
-                      <p className="ml-[0.5rem]">Log out</p>
-                    </div>
-                  </Button>
+                    <IconUser size={18} />
+                    <span>Settings &amp; AI Key</span>
+                  </NeuButton>
+
+                  {user ? (
+                    <NeuButton
+                      variant="danger"
+                      className="w-full"
+                      onPress={handleLogOut}
+                    >
+                      <IconLogout size={18} />
+                      <span>Log out</span>
+                    </NeuButton>
+                  ) : (
+                    <NeuButton
+                      variant="primary"
+                      className="w-full"
+                      onPress={() => {
+                        setOpen(false);
+                        navigate("/login");
+                      }}
+                    >
+                      <IconLogin size={18} />
+                      <span>Sign In (Optional)</span>
+                    </NeuButton>
+                  )}
                 </div>
               </SheetHeader>
             </SheetContent>
           </Sheet>
         </div>
-      </div>
+      </header>
     </>
   );
 };

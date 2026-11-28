@@ -1,29 +1,31 @@
+import { useState } from "react";
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from "@/components/ui/form";
 import { supabase } from "../../../supabaseClient";
 import { IconArrowLeft } from "@tabler/icons-react";
-import { handleBackClick } from "../Functions/Functions";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formSchema } from "./formSchema";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { SignUpFormValues } from "@/Interface/Types";
+import { NeuButton } from "@shared";
 
 interface Props {
   isSignUpActive: boolean;
   setIsSignUpActive: (value: boolean) => void;
 }
 
-export const SignUp = ({ isSignUpActive, setIsSignUpActive }: Props) => {
-  const button =
-    "border-1 text-xs border-background bg-background hover:border-1 transition-all hover:border-background hover:bg-secondary hover:text-primary hover:transition-all";
+export const SignUp = ({ setIsSignUpActive }: Props) => {
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -35,129 +37,141 @@ export const SignUp = ({ isSignUpActive, setIsSignUpActive }: Props) => {
   });
 
   const onSubmit = async (values: SignUpFormValues) => {
+    setErrorMsg(null);
+    setStatusMsg(null);
     const { email, password } = values;
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: "http://localhost:5173/#", // Change this to your desired URL
+          emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
         },
       });
       if (error) {
-        console.error("Error signing up:", error.message);
-        throw new Error(error.message);
+        setErrorMsg(error.message);
+        return;
       }
-      const user = data?.user;
-
-      if (user) {
-        console.log("User profile updated successfully!");
-        console.log(user);
+      if (data?.user) {
+        setStatusMsg("Account created! Check your email to confirm.");
       }
     } catch (error) {
-      console.error("Error signing up user:", (error as Error).message);
+      setErrorMsg((error as Error).message);
     }
   };
 
   return (
-    <div
-      className={`${
-        isSignUpActive
-          ? "opacity-100 translate-x-0 "
-          : "opacity-0 translate-x-100"
-      } absolute sign-up  transition-transform ease-in-out duration-300 flex flex-col items-center justify-center gap-5 w-[100%] h-[100%] `}
-    >
-      <div className="absolute back-arrow-container  w-[100%] h-[100%] top-5 left-5">
-        <Button
-          className={`${button} back-arrow absolute `}
-          onClick={() => handleBackClick({ isSignUpActive, setIsSignUpActive })}
+    <div className="flex flex-col gap-5 w-full">
+      <div className="flex items-center justify-between">
+        <NeuButton
+          variant="neu"
+          size="sm"
+          onPress={() => setIsSignUpActive(false)}
         >
-          <IconArrowLeft></IconArrowLeft>
-        </Button>
+          <IconArrowLeft size={15} />
+          <span>Back</span>
+        </NeuButton>
+        <h2 className="text-lg font-extrabold text-[#0F172A]">
+          Create Account
+        </h2>
+        <div className="w-16" />
       </div>
-      <div className="signup-form flex flex-col items-center justify-center w-[80%] h-[90%] mt-5">
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col items-center justify-center gap-7 w-full "
-          >
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem className=" w-[80%]">
-                  <FormLabel htmlFor="email">Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      className="border-none shadow-sm placeholder:text-primary placeholder:text-xs bg-secondary"
-                      placeholder="email"
-                      {...field}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="displayName"
-              render={({ field }) => (
-                <FormItem className=" w-[80%]">
-                  <FormLabel htmlFor="displayName">Display Name</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      className="border-none shadow-sm placeholder:text-primary placeholder:text-xs bg-secondary"
-                      placeholder="displayName"
-                      {...field}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem className="w-[80%]">
-                  <FormLabel htmlFor="password">Password</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="password"
-                      className="border-none shadow-sm placeholder:text-primary placeholder:text-xs bg-secondary"
-                      placeholder="Enter Password..."
-                      {...field}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="confirmPassword"
-              render={({ field }) => (
-                <FormItem className="w-[80%]">
-                  <FormLabel htmlFor="confirmPassword">
-                    Confirm Password
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="password"
-                      className="border-none shadow-sm placeholder:text-primary placeholder:text-xs bg-secondary"
-                      placeholder="Confirm Password..."
-                      {...field}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
 
-            <Button className={button} type="submit">
-              Sign Up
-            </Button>
-          </form>
-        </Form>
-      </div>
+      {errorMsg && (
+        <div className="w-full rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#7F1D1D] px-3.5 py-2 text-xs font-semibold">
+          {errorMsg}
+        </div>
+      )}
+
+      {statusMsg && (
+        <div className="w-full rounded-xl bg-[#CCFBF1] border border-[#5EEAD4] text-[#115E59] px-3.5 py-2 text-xs font-semibold">
+          {statusMsg}
+        </div>
+      )}
+
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col gap-4 w-full"
+        >
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem className="w-full">
+                <FormLabel className="text-xs font-bold text-[#334155]">
+                  Email
+                </FormLabel>
+                <FormControl>
+                  <Input type="email" placeholder="you@example.com" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="displayName"
+            render={({ field }) => (
+              <FormItem className="w-full">
+                <FormLabel className="text-xs font-bold text-[#334155]">
+                  Display Name
+                </FormLabel>
+                <FormControl>
+                  <Input type="text" placeholder="How we should call you" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem className="w-full">
+                <FormLabel className="text-xs font-bold text-[#334155]">
+                  Password
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    type="password"
+                    placeholder="Create a password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="confirmPassword"
+            render={({ field }) => (
+              <FormItem className="w-full">
+                <FormLabel className="text-xs font-bold text-[#334155]">
+                  Confirm Password
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    type="password"
+                    placeholder="Repeat password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <NeuButton
+            type="submit"
+            variant="primary"
+            size="md"
+            className="w-full mt-2"
+            label="Create Account"
+          />
+        </form>
+      </Form>
     </div>
   );
 };
