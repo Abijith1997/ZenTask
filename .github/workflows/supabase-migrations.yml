@@ -70,8 +70,8 @@ jobs:
 
       - name: Dry-run migrations (Pull Requests or manual dry-run)
         if: github.event_name == 'pull_request' || inputs.dry_run == true
-        run: supabase db push --include-all --dry-run
+        run: supabase db push --remote --include-all --dry-run
 
       - name: Push migrations to Supabase (main / manual trigger)
         if: github.event_name != 'pull_request' && inputs.dry_run != true
-        run: supabase db push --include-all
+        run: supabase db push --remote --include-all
