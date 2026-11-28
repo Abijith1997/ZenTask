@@ -98,6 +98,7 @@ export interface MainAppProps {
   user: User | null;
   filterActive: boolean;
   filterCategory: string;
+  setCurrentPage?: (value: string) => void;
 }
 
 export interface LeftBarProps {

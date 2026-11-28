@@ -16,11 +16,12 @@ import { useNavigate } from "react-router-dom";
 import { LeftBar } from "../Leftbar/Leftbar";
 import { Navbar } from "../Navbar/Navbar";
 import { MainApp } from "./MainApp/MainApp";
+import { TasksPage } from "./MainApp/TasksPage";
 import { NotePage } from "./MainApp/NotePage/NotePage";
 import { Settings } from "../Settings/Settings";
 
 export const Home = ({ user }: { user: AuthUser | null }) => {
-  const [currentPage, setCurrentPage] = useState<string>("Main");
+  const [currentPage, setCurrentPage] = useState<string>("Home");
   const [filterActive, isFilterActive] = useState<boolean>(false);
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [loading, setLoading] = useState<boolean>(true);
@@ -28,8 +29,6 @@ export const Home = ({ user }: { user: AuthUser | null }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Anonymous users work identically to signed-in users via browser cache & cookies
-    // without cross-device cloud sync.
     if (!user || user.is_anonymous) {
       let active = true;
       Promise.all([
@@ -107,34 +106,9 @@ export const Home = ({ user }: { user: AuthUser | null }) => {
     fetchUserData();
   }, [user, dispatch, navigate]);
 
-  useEffect(() => {
-    const mainApp = document.querySelector(".main-app");
-    const notePage = document.querySelector(".note-page");
-
-    switch (currentPage) {
-      case "Main": {
-        notePage?.classList.add("inactive");
-        mainApp?.classList.remove("inactive");
-        break;
-      }
-      case "Note": {
-        notePage?.classList.remove("inactive");
-        mainApp?.classList.add("inactive");
-        break;
-      }
-      case "Profile": {
-        mainApp?.classList.add("inactive");
-        notePage?.classList.add("inactive");
-        break;
-      }
-      default:
-        notePage?.classList.add("inactive");
-    }
-  }, [currentPage]);
-
   return (
     <div className="App bg-background min-h-screen w-full flex flex-col sm:flex-row items-stretch">
-      <div className="hidden sm:block shrink-0 z-150">
+      <div className="hidden sm:block shrink-0 z-200">
         <LeftBar
           setCurrentPage={setCurrentPage}
           isFilterActive={isFilterActive}
@@ -155,11 +129,20 @@ export const Home = ({ user }: { user: AuthUser | null }) => {
             <div className="w-full p-10 text-center text-sm text-muted-foreground">
               Loading workspace...
             </div>
-          ) : currentPage === "Main" ? (
+          ) : currentPage === "Home" || currentPage === "Main" ? (
             <MainApp
               user={user}
               filterCategory={filterCategory}
               filterActive={filterActive}
+              setCurrentPage={setCurrentPage}
+            />
+          ) : currentPage === "Tasks" ? (
+            <TasksPage
+              user={user}
+              filterCategory={filterCategory}
+              filterActive={filterActive}
+              setFilterCategory={setFilterCategory}
+              isFilterActive={isFilterActive}
             />
           ) : currentPage === "Note" ? (
             <NotePage />

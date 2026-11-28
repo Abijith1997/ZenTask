@@ -4,6 +4,7 @@ import {
   IconFilter,
   IconHome,
   IconList,
+  IconListCheck,
   IconLogin,
   IconLogout,
   IconMenu2,
@@ -116,17 +117,23 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
         note={note}
       />
 
-      <header className="top-navbar flex flex-row justify-between sm:justify-end items-center h-[64px] px-4 sm:px-8 w-full z-50 sticky top-0 bg-[#FFFFFF] text-[#000000] border-b border-[#E5E7EB]">
-        {/* Mobile Brand Title */}
-        <span className="sm:hidden font-medium text-base tracking-tight text-[#000000]">
-          ZenTask
-        </span>
-
-        {/* Swiss Search Bar */}
-        <div
-          ref={searchWrapperRef}
-          className="relative flex items-center w-full max-w-[230px] sm:max-w-[340px] mx-2 sm:mr-4"
+      <header className="top-navbar flex flex-row justify-between items-center gap-4 h-[64px] px-4 sm:px-6 w-full z-50 sticky top-0 bg-[#FFFFFF] text-[#000000] border-b border-[#E5E7EB]">
+        {/* Always-Visible Brand Name right after Sidebar */}
+        <button
+          type="button"
+          onClick={() => callHandleNavigation("Home")}
+          className="font-medium text-base sm:text-lg tracking-tight text-[#000000] shrink-0 focus-visible:outline-2 focus-visible:outline-[#000000] focus-visible:outline-offset-[3px]"
         >
+          ZenTask
+        </button>
+
+        {/* Right Controls: Search + Actions */}
+        <div className="flex items-center justify-end gap-2 sm:gap-3 flex-1 min-w-0">
+          {/* Swiss Search Bar */}
+          <div
+            ref={searchWrapperRef}
+            className="relative flex items-center w-full max-w-[230px] sm:max-w-[340px]"
+          >
           <IconSearch
             size={15}
             className="absolute left-3.5 text-[#4B5563] pointer-events-none"
@@ -292,9 +299,18 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
                     <SwissButton
                       variant="outline"
                       className="w-full justify-start"
-                      onPress={() => callHandleNavigation("Main")}
+                      onPress={() => callHandleNavigation("Home")}
                     >
                       <IconHome size={16} />
+                      <span>Home</span>
+                    </SwissButton>
+
+                    <SwissButton
+                      variant="outline"
+                      className="w-full justify-start"
+                      onPress={() => callHandleNavigation("Tasks")}
+                    >
+                      <IconListCheck size={16} />
                       <span>Tasks</span>
                     </SwissButton>
 
@@ -357,6 +373,7 @@ export const Navbar = ({ user, setCurrentPage }: NavbarProps) => {
               </SheetHeader>
             </SheetContent>
           </Sheet>
+          </div>
         </div>
       </header>
     </>

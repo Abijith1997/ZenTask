@@ -58,7 +58,7 @@ export const TaskList = ({
       Object.values(task.Tags || {}).includes(filterCategory)
     );
     setIncompletedToDisplay(incompletedAfterFilter);
-  }, [filterCategory]);
+  }, [filterCategory, filterActive, incompletedTasks]);
 
   useEffect(() => {
     sortTasks({

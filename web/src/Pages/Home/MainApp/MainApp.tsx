@@ -12,6 +12,7 @@ export const MainApp = ({
   user,
   filterActive,
   filterCategory,
+  setCurrentPage,
 }: MainAppProps) => {
   const [open, setOpen] = useState(false);
   const [clicked, setClicked] = useState(false);
@@ -38,6 +39,7 @@ export const MainApp = ({
             setSelectedTask={setSelectedTask}
             filterActive={filterActive}
             filterCategory={filterCategory}
+            setCurrentPage={setCurrentPage}
           />
         </div>
         <div className="fixed sm:hidden bottom-5 right-10 z-50 flex items-center justify-center">

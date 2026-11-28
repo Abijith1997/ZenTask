@@ -11,14 +11,39 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconHome,
+  IconListCheck,
   IconNotes,
   IconSettings,
 } from "@tabler/icons-react";
 import { handleNavigation } from "../Functions/Functions";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { LeftBarProps } from "@/Interface/Types";
 import { LogoSVG } from "@/SVG/SVGs";
 import { SwissButton, swissPalette, tagTokens } from "@shared";
+
+interface NavHoverItemProps {
+  label: string;
+  isCollapsed: boolean;
+  children: ReactNode;
+}
+
+const NavHoverItem = ({ label, isCollapsed, children }: NavHoverItemProps) => {
+  if (!isCollapsed) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="relative group flex items-center justify-center w-full">
+      {children}
+      <span
+        role="tooltip"
+        className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute left-[calc(100%+12px)] top-1/2 -translate-y-1/2 z-[300] whitespace-nowrap bg-[#000000] text-[#FFFFFF] px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] border border-[#000000]"
+      >
+        {label}
+      </span>
+    </div>
+  );
+};
 
 export const LeftBar = ({
   setCurrentPage,
@@ -45,7 +70,7 @@ export const LeftBar = ({
     if (category === "all") {
       isFilterActive(false);
       setFilterCategory("all");
-      setCurrentPage("Main");
+      setCurrentPage("Tasks");
       return;
     }
     if (category === filterCategory && filterActive) {
@@ -54,7 +79,7 @@ export const LeftBar = ({
     } else {
       isFilterActive(true);
       setFilterCategory(category);
-      setCurrentPage("Main");
+      setCurrentPage("Tasks");
     }
   };
 
@@ -63,53 +88,87 @@ export const LeftBar = ({
       aria-label="Primary navigation"
       className={cn(
         "sticky top-0 h-screen shrink-0 bg-[#FFFFFF] text-[#000000] border-r border-[#E5E7EB] transition-[width] duration-200 ease-in-out flex flex-col",
-        isCollapsed ? "w-[80px]" : "w-[256px]"
+        isCollapsed ? "w-[80px] overflow-visible" : "w-[256px]"
       )}
     >
-      {/* Brand Header — Always displays Logo, no top hamburger icon */}
+      {/* Brand Logo Header — Logo only (brand name lives in top Navbar) */}
       <div
         className={cn(
           "flex items-center px-4 border-b border-[#E5E7EB] h-[64px] shrink-0",
-          isCollapsed ? "justify-center" : "justify-start gap-2.5"
+          isCollapsed ? "justify-center" : "justify-start"
         )}
       >
-        <div
-          className="w-7 h-7 flex items-center justify-center shrink-0"
-          aria-hidden="true"
-        >
-          <LogoSVG fillColor="#000000" />
-        </div>
-        {!isCollapsed && (
-          <span className="text-base font-medium tracking-tight text-[#000000] truncate">
-            ZenTask
-          </span>
-        )}
+        <NavHoverItem label="Home" isCollapsed={isCollapsed}>
+          <button
+            type="button"
+            aria-label="Go to Home"
+            onClick={() => callHandleNavigation("Home")}
+            className={cn(
+              "flex items-center focus-visible:outline-2 focus-visible:outline-[#000000] focus-visible:outline-offset-[3px]",
+              isCollapsed ? "justify-center" : "justify-start"
+            )}
+          >
+            <div
+              className="w-7 h-7 flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <LogoSVG fillColor="#000000" />
+            </div>
+          </button>
+        </NavHoverItem>
       </div>
 
-      {/* Navigation Links */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+      {/* Primary Navigation Links: Home, Tasks, Notes */}
+      <div
+        className={cn(
+          "flex-1 p-3.5 space-y-3",
+          isCollapsed ? "overflow-visible" : "overflow-y-auto"
+        )}
+      >
+        {/* 1. Home Screen */}
+        <NavHoverItem label="Home" isCollapsed={isCollapsed}>
+          <SwissButton
+            variant="outline"
+            active={currentPage === "Home" || currentPage === "Main"}
+            ariaLabel="Home"
+            onPress={() => callHandleNavigation("Home")}
+            className={cn(
+              "w-full flex items-center",
+              isCollapsed ? "justify-center px-0" : "justify-start"
+            )}
+          >
+            <IconHome size={17} className="shrink-0" />
+            {!isCollapsed && (
+              <span className="flex-1 text-left ml-2">Home</span>
+            )}
+          </SwissButton>
+        </NavHoverItem>
+
+        {/* 2. Tasks Only Screen */}
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="tasks" className="w-full">
             <AccordionTrigger asChild>
               <div>
-                <SwissButton
-                  variant="outline"
-                  active={currentPage === "Main"}
-                  ariaLabel="Tasks navigation"
-                  onPress={() => callHandleNavigation("Main")}
-                  className={cn(
-                    "w-full flex items-center",
-                    isCollapsed ? "justify-center px-0" : "justify-start"
-                  )}
-                >
-                  <IconHome size={17} className="shrink-0" />
-                  {!isCollapsed && (
-                    <>
-                      <span className="flex-1 text-left ml-2">Tasks</span>
-                      <IconCaretDown size={15} />
-                    </>
-                  )}
-                </SwissButton>
+                <NavHoverItem label="Tasks" isCollapsed={isCollapsed}>
+                  <SwissButton
+                    variant="outline"
+                    active={currentPage === "Tasks"}
+                    ariaLabel="Tasks"
+                    onPress={() => callHandleNavigation("Tasks")}
+                    className={cn(
+                      "w-full flex items-center",
+                      isCollapsed ? "justify-center px-0" : "justify-start"
+                    )}
+                  >
+                    <IconListCheck size={17} className="shrink-0" />
+                    {!isCollapsed && (
+                      <>
+                        <span className="flex-1 text-left ml-2">Tasks</span>
+                        <IconCaretDown size={15} />
+                      </>
+                    )}
+                  </SwissButton>
+                </NavHoverItem>
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -117,9 +176,10 @@ export const LeftBar = ({
                 <ul className="mt-2 border-l border-[#E5E7EB] pl-3 space-y-1.5">
                   {categories.map((category) => {
                     const isSelected =
-                      category.id === "all"
+                      currentPage === "Tasks" &&
+                      (category.id === "all"
                         ? !filterActive || filterCategory === "all"
-                        : filterActive && filterCategory === category.id;
+                        : filterActive && filterCategory === category.id);
 
                     return (
                       <li key={category.id}>
@@ -150,38 +210,45 @@ export const LeftBar = ({
           </AccordionItem>
         </Accordion>
 
-        <SwissButton
-          variant="outline"
-          active={currentPage === "Note"}
-          ariaLabel="Notes navigation"
-          onPress={() => callHandleNavigation("Note")}
-          className={cn(
-            "w-full flex items-center",
-            isCollapsed ? "justify-center px-0" : "justify-start"
-          )}
-        >
-          <IconNotes size={17} className="shrink-0" />
-          {!isCollapsed && <span className="flex-1 text-left ml-2">Notes</span>}
-        </SwissButton>
+        {/* 3. Notes Only Screen */}
+        <NavHoverItem label="Notes" isCollapsed={isCollapsed}>
+          <SwissButton
+            variant="outline"
+            active={currentPage === "Note"}
+            ariaLabel="Notes"
+            onPress={() => callHandleNavigation("Note")}
+            className={cn(
+              "w-full flex items-center",
+              isCollapsed ? "justify-center px-0" : "justify-start"
+            )}
+          >
+            <IconNotes size={17} className="shrink-0" />
+            {!isCollapsed && (
+              <span className="flex-1 text-left ml-2">Notes</span>
+            )}
+          </SwissButton>
+        </NavHoverItem>
       </div>
 
       {/* Bottom Controls: Settings above Expand / Collapse Chevron */}
       <div className="border-t border-[#E5E7EB] p-3.5 shrink-0 flex flex-col gap-2.5">
-        <SwissButton
-          variant="outline"
-          active={currentPage === "Settings"}
-          ariaLabel="Settings"
-          onPress={() => callHandleNavigation("Settings")}
-          className={cn(
-            "w-full flex items-center",
-            isCollapsed ? "justify-center px-0" : "justify-start"
-          )}
-        >
-          <IconSettings size={17} className="shrink-0" />
-          {!isCollapsed && (
-            <span className="flex-1 text-left ml-2">Settings</span>
-          )}
-        </SwissButton>
+        <NavHoverItem label="Settings" isCollapsed={isCollapsed}>
+          <SwissButton
+            variant="outline"
+            active={currentPage === "Settings"}
+            ariaLabel="Settings"
+            onPress={() => callHandleNavigation("Settings")}
+            className={cn(
+              "w-full flex items-center",
+              isCollapsed ? "justify-center px-0" : "justify-start"
+            )}
+          >
+            <IconSettings size={17} className="shrink-0" />
+            {!isCollapsed && (
+              <span className="flex-1 text-left ml-2">Settings</span>
+            )}
+          </SwissButton>
+        </NavHoverItem>
 
         <div
           className={cn(
@@ -189,18 +256,20 @@ export const LeftBar = ({
             isCollapsed ? "justify-center" : "justify-end"
           )}
         >
-          <SwissButton
-            variant="outline"
-            size="icon"
-            ariaLabel={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onPress={() => setIsCollapsed(!isCollapsed)}
-          >
-            {isCollapsed ? (
-              <IconChevronRight size={17} stroke={2} />
-            ) : (
-              <IconChevronLeft size={17} stroke={2} />
-            )}
-          </SwissButton>
+          <NavHoverItem label="Expand Sidebar" isCollapsed={isCollapsed}>
+            <SwissButton
+              variant="outline"
+              size="icon"
+              ariaLabel={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onPress={() => setIsCollapsed(!isCollapsed)}
+            >
+              {isCollapsed ? (
+                <IconChevronRight size={17} stroke={2} />
+              ) : (
+                <IconChevronLeft size={17} stroke={2} />
+              )}
+            </SwissButton>
+          </NavHoverItem>
         </div>
       </div>
     </aside>
