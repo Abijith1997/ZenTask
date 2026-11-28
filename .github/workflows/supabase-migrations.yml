@@ -74,4 +74,4 @@ jobs:
 
       - name: Push migrations to Supabase (main / manual trigger)
         if: github.event_name != 'pull_request' && inputs.dry_run != true
-        run: supabase db push --remote --include-all
+        run: supabase db push --remote --include-all --yes
